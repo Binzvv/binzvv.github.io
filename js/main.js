@@ -10,10 +10,8 @@
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduce = () => RM.matches;
   const hasGSAP = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
-  const body = document.body;
 
   if (!hasGSAP) {               // graceful static fallback
-    body.classList.add('is-ignited');
     $('#ignition').classList.add('is-done');
     initLightbox(null);
     return;
@@ -96,48 +94,25 @@
   }
 
   /* ------------------------------------------------------------------------
-     HUD — section index, theme cut, progress counter
-     ------------------------------------------------------------------------ */
-  const hudIdx = $('.hud__idx'), hudName = $('.hud__name'), hudPct = $('.hud__pct');
-  $$('[data-hud]').forEach(sec => {
-    const [idx, name] = sec.dataset.hud.split('|');
-    ScrollTrigger.create({
-      trigger: sec, start: 'top 50%', end: 'bottom 50%',
-      onToggle: self => {
-        if (!self.isActive) return;
-        hudIdx.textContent = idx; hudName.textContent = name;
-        body.dataset.theme = sec.dataset.theme;
-      }
-    });
-  });
-  ScrollTrigger.create({
-    start: 0, end: 'max',
-    onUpdate: self => { hudPct.textContent = String(Math.round(self.progress * 100)).padStart(3, '0'); }
-  });
-
-  /* ------------------------------------------------------------------------
      01 — IGNITION
      ------------------------------------------------------------------------ */
   const ign = $('#ignition');
   const ignCanvas = $('.ignition__canvas');
   const ignSwoosh = new PixelSwoosh(ignCanvas, { widthFn: (w, h) => Math.min(w * 0.56, h * 1.1, 620) });
-  const readV = $('.ignition__v'), readState = $('.ignition__state');
   const cut = $('.ignition__cut'), cutWord = $('.ignition__cut span');
   const lines = $$('.title__line > span');
-  const notes = $$('.ignition__note > span');
+  const notes = $$('.hero__cap > span');
 
   function revealTitle(tl, at) {
     tl.set(cut, { autoAlpha: 0 }, at)
       .to(lines, { yPercent: 0, y: 0, duration: 1.05, stagger: 0.085, ease: 'expo.out' }, at)
       .fromTo(lines, { skewY: 7 }, { skewY: 0, duration: 1.05, stagger: 0.085, ease: 'expo.out' }, at)
       .set('.ignition__swoosh', { visibility: 'visible' }, at + 0.3)
-      .to(notes, { clipPath: 'inset(0 0% 0 0)', duration: 0.6, stagger: 0.08, ease: 'power4.inOut' }, at + 0.45)
-      .add(() => body.classList.add('is-ignited'), at + 0.2);
+      .to(notes, { clipPath: 'inset(0 0% 0 0)', duration: 0.6, stagger: 0.08, ease: 'power4.inOut' }, at + 0.45);
   }
 
   function finishIgnition() {
     ign.classList.add('is-done');
-    body.classList.add('is-ignited');
     gsap.set(lines, { yPercent: 0, y: 0, skewY: 0 });
     gsap.set(notes, { clipPath: 'inset(0 0% 0 0)' });
     gsap.set('.ignition__swoosh', { visibility: 'visible' });
@@ -150,17 +125,14 @@
     Object.assign(S, { cell: 30, lit: 0, flicker: 0, flash: 0 });
     gsap.set(lines, { yPercent: 105 });
     const draw = () => ignSwoosh.draw();
-    const volts = { v: 0 };
     const steps = [30, 22, 15, 10, 6, 4, 2.4, 1.4];
 
     introTl = gsap.timeline({ onComplete: () => ign.classList.add('is-done') });
     introTl
-      .add(() => { readState.textContent = 'Initialising'; draw(); })
-      .to(volts, { v: 240, duration: 2.5, ease: 'power2.in', onUpdate: () => { readV.textContent = String(Math.round(volts.v)).padStart(3, '0'); } }, 0)
+      .add(draw)
       // current runs through the grid — cells ignite, flickering
       .to(S, { lit: 1.02, duration: 1.15, ease: 'power1.inOut', onUpdate: draw }, 0.35)
       .to(S, { flicker: 0.35, duration: 0.5, ease: 'none', yoyo: true, repeat: 1, onUpdate: draw }, 0.35)
-      .add(() => { readState.textContent = 'Live'; }, 1.4)
       // resolution steps up — hard jumps, no smoothing
       .to({ i: 0 }, {
         i: steps.length - 1, duration: 0.95, ease: `steps(${steps.length - 1})`,
@@ -173,14 +145,19 @@
 
     // A24-style single-word cuts, then the composed title
     const words = ['Nike', 'Powers', 'Battersea'];
-    words.forEach((wd, i) => introTl.add(() => { cutWord.textContent = wd; }, 2.78 + i * 0.2));
+    const fitCut = wd => {
+      cutWord.textContent = wd;
+      cutWord.style.fontSize = '100px';
+      const w = cutWord.getBoundingClientRect().width || 1;
+      cutWord.style.fontSize = Math.min(100 * innerWidth * 0.9 / w, innerHeight * 0.82) + 'px';
+    };
+    words.forEach((wd, i) => introTl.add(() => fitCut(wd), 2.78 + i * 0.2));
     revealTitle(introTl, 2.78 + words.length * 0.2);
 
     const skip = () => { if (introTl && introTl.progress() < 1) { introTl.progress(1); finishIgnition(); } detach(); };
     const opts = { passive: true, once: true };
     const detach = () => { ['wheel', 'touchstart', 'keydown'].forEach(e => window.removeEventListener(e, skip)); };
     ['wheel', 'touchstart', 'keydown'].forEach(e => window.addEventListener(e, skip, opts));
-    $('.ignition__skip').addEventListener('click', skip);
   }
 
   swooshReady.then(() => {
@@ -221,13 +198,8 @@
       p.style.strokeDasharray = '1 1';
       p.style.strokeDashoffset = '1';
       lanesG.appendChild(p);
-      const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', cx - L - hgt - 6); t.setAttribute('y', cy + 4);
-      t.setAttribute('text-anchor', 'end');
-      t.textContent = String(i + 1);
-      lanesG.appendChild(t);
     }
-    const lanePaths = $$('path', lanesG), laneNums = $$('text', lanesG);
+    const lanePaths = $$('path', lanesG);
 
     const clipStart = desktop ? 'inset(50% 41.3% 50% 50.7%)' : 'inset(50% 38% 50% 47%)';
     const clipSlit = desktop ? 'inset(6% 41.3% 6% 50.7%)' : 'inset(18% 38% 18% 47%)';
@@ -235,8 +207,6 @@
     gsap.set('.monument', { clipPath: clipStart });
     gsap.set('.monument img', { scale: 1.45 });
     gsap.set('.icons__type > span', { yPercent: 110 });
-    gsap.set(laneNums, { autoAlpha: 0 });
-    gsap.set(['.icons__label > span', '.icons__caption > span'], { clipPath: 'inset(0 100% 0 0)' });
 
     const icons = gsap.timeline({
       defaults: { ease: 'none' },
@@ -245,9 +215,7 @@
     icons
       .to('.monument', { clipPath: clipSlit, duration: 1, ease: 'power3.inOut' }, 0)
       .to('.icons__type > span', { yPercent: 0, duration: 0.8, stagger: 0.25, ease: 'power3.out' }, 0.45)
-      .to('.icons__label > span', { clipPath: 'inset(0 0% 0 0)', duration: 0.4, stagger: 0.3 }, 0.9)
       .to(lanePaths, { strokeDashoffset: 0, duration: 1.1, stagger: 0.07, ease: 'power2.inOut' }, 1.1)
-      .to(laneNums, { autoAlpha: 1, duration: 0.01, stagger: 0.07 }, 1.1)
       .to({}, { duration: 0.5 })                                  // stillness
       // monument breaks open to full bleed
       .addLabel('open')
@@ -256,13 +224,11 @@
       .to('.icons__type--l', { xPercent: -140, duration: 1.4, ease: 'power3.in' }, 'open')
       .to('.icons__type--r', { xPercent: 140, duration: 1.4, ease: 'power3.in' }, 'open')
       .to('.track', { scale: 2.6, duration: 1.6, ease: 'power3.in', transformOrigin: '54.7% 50%' }, 'open')
-      .to('.icons__label > span', { clipPath: 'inset(0 0 0 100%)', duration: 0.3 }, 'open')
-      .to('.icons__caption > span', { clipPath: 'inset(0 0% 0 0)', duration: 0.5 }, 'open+=1.4')
       .to({}, { duration: 0.8 });
 
     /* interlude — stillness, then the lanes sprint */
     gsap.from('.dormant__quote', {
-      clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'power4.inOut',
+      clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'power4.inOut', clearProps: 'clipPath',
       scrollTrigger: { trigger: '.dormant__quote', start: 'top 72%' }
     });
     gsap.from('.lanes i', {
@@ -294,19 +260,14 @@
       yPercent: 105, duration: 1.1, stagger: 0.05, ease: 'expo.out',
       scrollTrigger: { trigger: '.culture__title', start: 'top 82%' }
     });
-    gsap.from('.culture__num', {
-      rotate: -200, scale: 0.4, duration: 1.2, ease: 'expo.out',
-      scrollTrigger: { trigger: '.culture__head', start: 'top 60%' }
-    });
 
     // staggered image reveals — direction alternates, image counter-scales inside its mask
     $$('.culture .reveal').forEach((fig, i) => {
       const dirs = ['inset(100% 0 0 0)', 'inset(0 100% 0 0)', 'inset(0 0 100% 0)', 'inset(0 0 0 100%)'];
-      const inner = $('.reveal__inner', fig), img = $('img', fig), cap = $('figcaption', fig);
+      const inner = $('.reveal__inner', fig), img = $('img', fig);
       gsap.timeline({ scrollTrigger: { trigger: fig, start: 'top 86%' } })
         .from(inner, { clipPath: dirs[i % 4], duration: 1.15, ease: 'expo.inOut' }, 0)
-        .from(img, { scale: 1.35, duration: 1.6, ease: 'expo.out' }, 0.1)
-        .from(cap, { clipPath: 'inset(0 100% 0 0)', duration: 0.5, ease: 'power4.inOut' }, 0.7);
+        .from(img, { scale: 1.35, duration: 1.6, ease: 'expo.out' }, 0.1);
     });
     // restrained parallax
     [['.culture__portrait img', -6], ['.culture__table', -18], ['.contact__f--2', -14], ['.contact__f--4', -22], ['.contact__f--6', -10], ['.culture__copy--a', -8]].forEach(([sel, y]) => {
@@ -314,12 +275,12 @@
     });
     $$('.culture__copy').forEach(c => {
       gsap.from(c.children, {
-        clipPath: 'inset(0 0 100% 0)', y: 24, duration: 0.9, stagger: 0.12, ease: 'power4.out',
+        clipPath: 'inset(0 0 100% 0)', y: 24, duration: 0.9, stagger: 0.12, ease: 'power4.out', clearProps: 'clipPath',
         scrollTrigger: { trigger: c, start: 'top 80%' }
       });
     });
     gsap.from('.culture__intro', {
-      clipPath: 'inset(0 100% 0 0)', duration: 1, ease: 'power4.inOut',
+      clipPath: 'inset(0 100% 0 0)', duration: 1, ease: 'power4.inOut', clearProps: 'clipPath',
       scrollTrigger: { trigger: '.culture__intro', start: 'top 88%' }
     });
     // stillness: a single line, cut in
@@ -336,8 +297,7 @@
         x: () => -dist(), ease: 'none',
         scrollTrigger: {
           trigger: '.archive__pin', start: 'top top', end: () => '+=' + dist(),
-          pin: true, scrub: 0.6, invalidateOnRefresh: true, anticipatePin: 1,
-          onUpdate: s => gsap.set('.archive__progress i', { scaleX: s.progress })
+          pin: true, scrub: 0.6, invalidateOnRefresh: true, anticipatePin: 1
         }
       });
       $$('.plate').forEach((plate, i) => {
@@ -387,7 +347,7 @@
       onToggle: s => (s.isActive ? blink.play() : blink.pause())
     });
     gsap.from('.credit > *', {
-      clipPath: 'inset(0 0 100% 0)', duration: 0.9, stagger: 0.1, ease: 'power4.out',
+      clipPath: 'inset(0 0 100% 0)', duration: 0.9, stagger: 0.1, ease: 'power4.out', clearProps: 'clipPath',
       scrollTrigger: { trigger: '.credit', start: 'top 85%' }
     });
 
@@ -418,7 +378,7 @@
   function initLightbox(g) {
     const plates = $$('.plate');
     const lb = $('.lightbox'), scroller = $('.lightbox__scroller'), img = $('.lightbox__img');
-    const count = $('.lightbox__count'), cap = $('.lightbox__cap');
+    const cap = $('.lightbox__cap');
     const main = $('#main');
     const wipe = $('.pixel-wipe');
     let idx = 0, lastFocus = null, busy = false;
@@ -442,7 +402,6 @@
       });
     };
 
-    const pad = n => String(n).padStart(2, '0');
     const load = i => {
       idx = (i + plates.length) % plates.length;
       const p = plates[idx];
@@ -450,7 +409,6 @@
       img.src = p.dataset.full;
       img.width = +p.dataset.w; img.height = +p.dataset.h;
       img.alt = $('img', p).alt;
-      count.textContent = `${pad(idx + 1)} / ${pad(plates.length)}`;
       cap.textContent = p.dataset.caption;
     };
 

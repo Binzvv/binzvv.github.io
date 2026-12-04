@@ -9,49 +9,38 @@
   <meta property="og:title" content="Nike Powers Battersea — Archive Reimagined">
   <meta property="og:description" content="A digital exhibition of the original Nike × Battersea Power Station publication.">
   <meta property="og:image" content="assets/img/plate-cover-mockup-1200.webp">
-  <link rel="preload" href="assets/fonts/antonio-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/spacemono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-tight/InterTight-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/img/swoosh-mask.png" as="image">
   <link rel="stylesheet" href="css/main.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
-<body data-theme="dark">
-
-  <!-- Heads-up display: the only persistent interface -->
-  <header class="hud" aria-hidden="true">
-    <span class="hud__tl">Nike × Battersea Power Station</span>
-    <span class="hud__tr">Archive / Reimagined</span>
-    <span class="hud__bl"><span class="hud__idx">01</span> — <span class="hud__name">Ignition</span></span>
-    <span class="hud__br"><span class="hud__pct">000</span></span>
-  </header>
+<body>
 
   <main id="main">
 
     <!-- 01 — IGNITION ------------------------------------------------------>
-    <section class="ignition" id="ignition" data-hud="01|Ignition" data-theme="dark" aria-label="Ignition">
+    <section class="ignition" id="ignition" aria-label="Ignition">
       <div class="ignition__black">
         <canvas class="ignition__canvas" aria-hidden="true"></canvas>
-        <p class="mono ignition__readout" aria-hidden="true"><span class="ignition__v">000</span>V &nbsp;/&nbsp; <span class="ignition__state">Standby</span></p>
-        <button class="mono ignition__skip" type="button">Skip →</button>
       </div>
 
       <div class="ignition__cut" aria-hidden="true"><span></span></div>
 
       <div class="ignition__red">
         <img class="ignition__swoosh" src="assets/img/swoosh-mask.png" width="335" height="124" alt="">
-        <h1 class="title" aria-label="Nike Powers Battersea">
-          <span class="title__line title__line--1"><span>Nike</span></span>
-          <span class="title__line title__line--2"><span>Powers</span></span>
-          <span class="title__line title__line--3"><span>Battersea</span></span>
-        </h1>
-        <p class="mono note ignition__note ignition__note--a"><span>Archive reimagined</span></p>
-        <p class="mono note ignition__note ignition__note--b"><span>An independent digital exhibition<br>of the original publication</span></p>
-        <p class="mono note ignition__note ignition__note--c"><span>Scroll ↓</span></p>
+        <div class="hero">
+          <h1 class="title" aria-label="Nike Powers Battersea">
+            <span class="title__line title__line--1"><span>Nike</span></span>
+            <span class="title__line title__line--2"><span>Powers</span></span>
+            <span class="title__line title__line--3"><span>Battersea</span></span>
+          </h1>
+          <p class="hero__cap"><span>An independent digital exhibition of the original publication.</span></p>
+        </div>
       </div>
     </section>
 
     <!-- 02 — TWO ICONS ----------------------------------------------------->
-    <section class="icons" id="icons" data-hud="02|Two icons" data-theme="dark" aria-label="Two icons">
+    <section class="icons" id="icons" aria-label="Two icons">
       <div class="icons__stage">
         <div class="icons__type icons__type--l" aria-hidden="true"><span>Two</span></div>
         <div class="icons__type icons__type--r" aria-hidden="true"><span>Icons</span></div>
@@ -66,18 +55,14 @@
                sizes="100vw" width="1655" height="1330" decoding="async"
                alt="Original publication spread: Battersea Power Station at night, with the headline “We are bringing an icon back to life”.">
         </figure>
-
-        <p class="mono note icons__label icons__label--1"><span>Icon 01 / Nike</span></p>
-        <p class="mono note icons__label icons__label--2"><span>Icon 02 / Battersea Power Station</span></p>
-        <p class="mono note icons__caption"><span>Original spread, p.05 — reproduced from the archive</span></p>
       </div>
     </section>
 
     <!-- interlude: stillness + running track -->
-    <section class="dormant" data-hud="02|Two icons" data-theme="dark" aria-label="Interlude">
+    <section class="dormant" aria-label="Interlude">
       <blockquote class="dormant__quote">
-        <p class="mono">A true London landmark has lain dormant for years.<br>But the power is surging back.</p>
-        <cite class="mono note">— From the original publication</cite>
+        <p>A true London landmark has lain dormant for years.<br>But the power is surging back.</p>
+        <cite>From the original publication</cite>
       </blockquote>
       <div class="lanes" aria-hidden="true">
         <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -85,45 +70,42 @@
     </section>
 
     <!-- 03 — CULTURE ------------------------------------------------------->
-    <section class="culture" id="culture" data-hud="03|Culture" data-theme="light" aria-label="Culture">
+    <section class="culture" id="culture" aria-label="Culture">
       <div class="pixel-edge" aria-hidden="true"></div>
 
       <header class="culture__head">
-        <span class="culture__num" aria-hidden="true">3</span>
         <h2 class="culture__title" aria-label="Culture"><span class="split">Culture</span></h2>
-        <p class="mono culture__intro">Connect Nike to the beating heart of local culture to create fresh product for Battersea by Battersea and beyond.</p>
+        <p class="culture__intro">Connect Nike to the beating heart of local culture to create fresh product for Battersea by Battersea and beyond.</p>
       </header>
 
       <div class="culture__grid">
         <figure class="reveal culture__portrait">
           <div class="reveal__inner"><img src="assets/img/culture-portrait.webp" width="762" height="859" loading="lazy" decoding="async" alt="Original Culture opener: screen-printing at a live workshop session."></div>
-          <figcaption class="mono note">Fig. 03.1 — Culture opener</figcaption>
         </figure>
 
         <div class="culture__copy culture__copy--a">
           <h3 class="culture__h">Collaborate locally</h3>
-          <p class="mono">It’s not just the Power Station that’s getting regenerated. Just down the road the Royal College of Art is making Battersea its new home.</p>
-          <p class="mono">We want to collaborate with the most talented young artists, photographers and designers and give them the space to shine on an international stage.</p>
+          <p>It’s not just the Power Station that’s getting regenerated. Just down the road the Royal College of Art is making Battersea its new home.</p>
+          <p>We want to collaborate with the most talented young artists, photographers and designers and give them the space to shine on an international stage.</p>
         </div>
 
         <figure class="reveal culture__table">
           <div class="reveal__inner"><img src="assets/img/workshop-table.webp" width="422" height="233" loading="lazy" decoding="async" alt="Workshop table with white sneakers, paint, cutting mats and tools."></div>
-          <figcaption class="mono note">Fig. 03.2 — Workbench</figcaption>
         </figure>
       </div>
 
       <div class="contact" aria-label="Workshop contact sheet">
-        <figure class="reveal contact__f contact__f--1"><div class="reveal__inner"><img src="assets/img/workshop-1.webp" width="143" height="131" loading="lazy" decoding="async" alt="Studio full of makers at work."></div><figcaption class="mono note">W/01</figcaption></figure>
-        <figure class="reveal contact__f contact__f--2"><div class="reveal__inner"><img src="assets/img/workshop-2.webp" width="143" height="131" loading="lazy" decoding="async" alt="Illuminated orange installation."></div><figcaption class="mono note">W/02</figcaption></figure>
-        <figure class="reveal contact__f contact__f--3"><div class="reveal__inner"><img src="assets/img/workshop-3.webp" width="106" height="131" loading="lazy" decoding="async" alt="Maker customising a jacket."></div><figcaption class="mono note">W/03</figcaption></figure>
-        <figure class="reveal contact__f contact__f--4"><div class="reveal__inner"><img src="assets/img/workshop-4.webp" width="143" height="100" loading="lazy" decoding="async" alt="Artist painting on a large canvas."></div><figcaption class="mono note">W/04</figcaption></figure>
-        <figure class="reveal contact__f contact__f--5"><div class="reveal__inner"><img src="assets/img/workshop-5.webp" width="143" height="100" loading="lazy" decoding="async" alt="Hands holding a strip of film negatives."></div><figcaption class="mono note">W/05</figcaption></figure>
-        <figure class="reveal contact__f contact__f--6"><div class="reveal__inner"><img src="assets/img/workshop-6.webp" width="106" height="100" loading="lazy" decoding="async" alt="Industrial glazed interior."></div><figcaption class="mono note">W/06</figcaption></figure>
+        <figure class="reveal contact__f contact__f--1"><div class="reveal__inner"><img src="assets/img/workshop-1.webp" width="143" height="131" loading="lazy" decoding="async" alt="Studio full of makers at work."></div></figure>
+        <figure class="reveal contact__f contact__f--2"><div class="reveal__inner"><img src="assets/img/workshop-2.webp" width="143" height="131" loading="lazy" decoding="async" alt="Illuminated orange installation."></div></figure>
+        <figure class="reveal contact__f contact__f--3"><div class="reveal__inner"><img src="assets/img/workshop-3.webp" width="106" height="131" loading="lazy" decoding="async" alt="Maker customising a jacket."></div></figure>
+        <figure class="reveal contact__f contact__f--4"><div class="reveal__inner"><img src="assets/img/workshop-4.webp" width="143" height="100" loading="lazy" decoding="async" alt="Artist painting on a large canvas."></div></figure>
+        <figure class="reveal contact__f contact__f--5"><div class="reveal__inner"><img src="assets/img/workshop-5.webp" width="143" height="100" loading="lazy" decoding="async" alt="Hands holding a strip of film negatives."></div></figure>
+        <figure class="reveal contact__f contact__f--6"><div class="reveal__inner"><img src="assets/img/workshop-6.webp" width="106" height="100" loading="lazy" decoding="async" alt="Industrial glazed interior."></div></figure>
       </div>
 
       <div class="culture__copy culture__copy--b">
         <h3 class="culture__h">Make a statement</h3>
-        <p class="mono">Let’s bring a Battersea flavour to everything we do — from personalised tees to exclusive sneaker dubrays. Make product exclusive to Battersea to build a sense of identity — but also give another reason for Londoners and tourists to visit Battersea for themselves.</p>
+        <p>Let’s bring a Battersea flavour to everything we do — from personalised tees to exclusive sneaker dubrays. Make product exclusive to Battersea to build a sense of identity — but also give another reason for Londoners and tourists to visit Battersea for themselves.</p>
       </div>
 
       <figure class="reveal culture__spread">
@@ -131,97 +113,91 @@
              srcset="assets/img/plate-culture-spread-760.webp 760w, assets/img/plate-culture-spread-1280.webp 1280w"
              sizes="(min-width: 900px) 78vw, 100vw" width="1280" height="859" loading="lazy" decoding="async"
              alt="The original Culture spread in full."></div>
-        <figcaption class="mono note">Original spread — Culture, section 3</figcaption>
       </figure>
 
-      <p class="still mono" aria-label="Battersea by Battersea and beyond."><span>Battersea by Battersea</span><span>and beyond.</span></p>
+      <p class="still" aria-label="Battersea by Battersea and beyond."><span>Battersea by Battersea</span><span>and beyond.</span></p>
     </section>
 
     <!-- 04 — THE PHYSICAL ARCHIVE ----------------------------------------->
-    <section class="archive" id="archive" data-hud="04|The physical archive" data-theme="paper" aria-label="The physical archive">
+    <section class="archive" id="archive" aria-label="The physical archive">
       <div class="archive__pin">
         <div class="archive__track">
           <header class="archive__intro">
-            <p class="mono note">04</p>
             <h2 class="archive__title"><span>The</span><span>physical</span><span>archive</span></h2>
-            <p class="mono archive__hint">Select a plate to inspect.</p>
+            <p class="archive__hint">Select a plate to inspect.</p>
           </header>
 
           <button class="plate" type="button" data-index="0"
                   data-full="assets/img/plate-cover-mockup-2000.webp" data-w="2000" data-h="1200"
-                  data-caption="A/01 — Cover, “Nike Powers Battersea”">
+                  data-caption="Cover, “Nike Powers Battersea”">
             <img src="assets/img/plate-cover-mockup-1200.webp"
                  srcset="assets/img/plate-cover-mockup-1200.webp 1200w, assets/img/plate-cover-mockup-2000.webp 2000w"
                  sizes="(min-width: 900px) 110vh, 100vw" width="2000" height="1200" loading="lazy" decoding="async"
                  alt="Book mockup: red cover reading Nike Powers Battersea, open on a yellow surface.">
-            <span class="plate__cap mono"><b>A/01</b> Cover — Nike Powers Battersea</span>
+            <span class="plate__cap">Cover</span>
           </button>
 
           <button class="plate" type="button" data-index="1"
                   data-full="assets/img/plate-icon-spread-2000.webp" data-w="2000" data-h="1442"
-                  data-caption="A/02 — Spread, “We are bringing an icon back to life”">
+                  data-caption="Spread, “We are bringing an icon back to life”">
             <img src="assets/img/plate-icon-spread-1200.webp"
                  srcset="assets/img/plate-icon-spread-1200.webp 1200w, assets/img/plate-icon-spread-2000.webp 2000w"
                  sizes="(min-width: 900px) 92vh, 100vw" width="2000" height="1442" loading="lazy" decoding="async"
                  alt="Spread: We are bringing an icon back to life, over Battersea Power Station at night.">
-            <span class="plate__cap mono"><b>A/02</b> Spread — We are bringing an icon back to life</span>
+            <span class="plate__cap">We are bringing an icon back to life</span>
           </button>
 
           <button class="plate" type="button" data-index="2"
                   data-full="assets/img/plate-culture-spread-1280.webp" data-w="1280" data-h="859"
-                  data-caption="A/03 — Spread, Culture">
+                  data-caption="Spread, Culture">
             <img src="assets/img/plate-culture-spread-1280.webp"
                  srcset="assets/img/plate-culture-spread-760.webp 760w, assets/img/plate-culture-spread-1280.webp 1280w"
                  sizes="(min-width: 900px) 100vh, 100vw" width="1280" height="859" loading="lazy" decoding="async"
                  alt="Spread: Culture, with workshop photography.">
-            <span class="plate__cap mono"><b>A/03</b> Spread — Culture</span>
+            <span class="plate__cap">Culture</span>
           </button>
 
           <button class="plate" type="button" data-index="3"
                   data-full="assets/img/plate-type-system-1920.webp" data-w="1920" data-h="1080"
-                  data-caption="A/04 — Typography: Timmons NY, Futura ND Condensed Nike, F37Fed Rounded">
+                  data-caption="Typography: Timmons NY, Futura ND Condensed Nike, F37Fed Rounded">
             <img src="assets/img/plate-type-system-1100.webp"
                  srcset="assets/img/plate-type-system-1100.webp 1100w, assets/img/plate-type-system-1920.webp 1920w"
                  sizes="(min-width: 900px) 115vh, 100vw" width="1920" height="1080" loading="lazy" decoding="async"
                  alt="Typography sheet: Timmons NY main font, Futura ND Condensed Nike, F37Fed Rounded.">
-            <span class="plate__cap mono"><b>A/04</b> Typography — Timmons NY / Futura ND / F37Fed</span>
+            <span class="plate__cap">Typography</span>
           </button>
 
           <button class="plate" type="button" data-index="4"
                   data-full="assets/img/plate-swoosh-2000.webp" data-w="2000" data-h="1200"
-                  data-caption="A/05 — Swoosh on Nike red">
+                  data-caption="Swoosh on Nike red">
             <img src="assets/img/plate-swoosh-1000.webp"
                  srcset="assets/img/plate-swoosh-1000.webp 1000w, assets/img/plate-swoosh-2000.webp 2000w"
                  sizes="(min-width: 900px) 110vh, 100vw" width="2000" height="1200" loading="lazy" decoding="async"
                  alt="White Nike Swoosh on a red field.">
-            <span class="plate__cap mono"><b>A/05</b> Swoosh — Nike red</span>
+            <span class="plate__cap">Swoosh</span>
           </button>
-
-          <div class="archive__end mono note" aria-hidden="true">End of archive ——</div>
         </div>
-        <div class="archive__progress" aria-hidden="true"><i></i></div>
       </div>
     </section>
 
     <!-- 05 — SIGNATURE ----------------------------------------------------->
-    <section class="signature" id="signature" data-hud="05|Signature" data-theme="dark" aria-label="Closing">
+    <section class="signature" id="signature" aria-label="Closing">
       <div class="signature__stage">
         <canvas class="signature__canvas" role="img" aria-label="Pixelated Nike Swoosh"></canvas>
       </div>
       <footer class="credit">
         <div class="credit__col">
-          <p class="mono note">The original</p>
-          <p class="mono">Nike × Battersea Power Station.<br>Printed publication and brand artwork, reproduced from the archive. Selected details are cropped for this presentation.</p>
+          <h3 class="credit__h">The original</h3>
+          <p>Nike × Battersea Power Station.<br>Printed publication and brand artwork, reproduced from the archive. Selected details are cropped for this presentation.</p>
         </div>
         <div class="credit__col">
-          <p class="mono note">This version</p>
-          <p class="mono">A contemporary digital reinterpretation of that archive — an independent web exhibition. Not an official Nike or Battersea Power Station website.</p>
+          <h3 class="credit__h">This version</h3>
+          <p>A contemporary digital reinterpretation of that archive — an independent web exhibition. Not an official Nike or Battersea Power Station website.</p>
         </div>
         <div class="credit__col credit__col--legal">
-          <p class="mono note">Rights</p>
-          <p class="mono">Nike and the Swoosh are trademarks of Nike, Inc. All original artwork, marks and photography remain the property of their respective owners.</p>
+          <h3 class="credit__h">Rights</h3>
+          <p>Nike and the Swoosh are trademarks of Nike, Inc. All original artwork, marks and photography remain the property of their respective owners.</p>
         </div>
-        <p class="credit__sign mono note">Nike Powers Battersea — Archive reimagined</p>
       </footer>
     </section>
 
@@ -232,16 +208,14 @@
     <div class="lightbox__scroller">
       <img class="lightbox__img" alt="">
     </div>
-    <div class="lightbox__bar mono">
-      <span class="lightbox__count">01 / 05</span>
+    <div class="lightbox__bar">
       <span class="lightbox__cap"></span>
       <span class="lightbox__ctrl">
-        <button type="button" class="lightbox__prev" aria-label="Previous plate">← Prev</button>
-        <button type="button" class="lightbox__next" aria-label="Next plate">Next →</button>
-        <button type="button" class="lightbox__close" aria-label="Close">Close [Esc]</button>
+        <button type="button" class="lightbox__prev" aria-label="Previous plate">Previous</button>
+        <button type="button" class="lightbox__next" aria-label="Next plate">Next</button>
+        <button type="button" class="lightbox__close" aria-label="Close">Close</button>
       </span>
     </div>
-    <p class="lightbox__tip mono note" aria-hidden="true"><span class="t-fine">Click to inspect at full size</span><span class="t-touch">Tap to zoom · swipe to browse</span></p>
   </div>
 
   <div class="pixel-wipe" aria-hidden="true"></div>
