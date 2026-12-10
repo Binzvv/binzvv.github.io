@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BLANKO®</title>
+<meta name="description" content="BLANKO® — Culture × Behaviour × Technology.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   01 — DESIGN TOKENS
+   ========================================================= */
+:root {
+  --bg: #FCFCFC;              /* one surface, everywhere */
+  --arrival-bg: var(--bg);
+  --arrival-ink: #D6D6D6;     /* arrival headline */
+  --arrival-sub: #999999;     /* arrival subheading */
+  --ink: #111111;
+  --ink-2: #7A7A7A;
+  --line: #E4E4E4;
+  --tile: #F2F2F2;
+  --tile-hover: #EAEAEA;
+  --wash: rgba(17, 17, 17, .05);
+
+  --pill: 999px;
+  --pad: clamp(16px, 3vw, 32px);
+  --bar: 64px;
+  --max: 1200px;
+
+  --h-arrival: clamp(54px, 10.2vw, 176px);
+  --h-dest: clamp(44px, 6.4vw, 104px);
+  --track-xl: -0.055em;
+  --track-l: -0.035em;
+  --track-s: 0.04em;
+
+  --ease: cubic-bezier(.32, .72, 0, 1);   /* long, soft settle */
+  --t-quick: .35s;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; letter-spacing: inherit; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
+[tabindex="-1"]:focus { outline: none; }
+.caps { font-size: 12px; text-transform: uppercase; letter-spacing: var(--track-s); }
+.mute { color: var(--ink-2); }
+
+/* =========================================================
+   02 — FRAME (persistent identity, never transitions)
+   ========================================================= */
+.frame {
+  position: fixed; left: 0; right: 0; z-index: 20;
+  height: var(--bar);
+  padding: 0 var(--pad);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg);
+  pointer-events: none;
+}
+.frame--top { top: 0; }
+.frame--bottom { bottom: 0; }
+.frame sup { font-size: .7em; vertical-align: .45em; margin-left: 1px; }
+.brand { display: flex; align-items: center; }
+.state-no { display: inline-block; min-width: 2ch; }
+
+.back {
+  pointer-events: auto;
+  display: grid; place-items: center;
+  width: 0; height: 36px;
+  margin-right: 0;
+  border: 1px solid var(--ink);
+  border-radius: var(--pill);
+  opacity: 0;
+  overflow: hidden;
+  transform: translateX(-8px);
+  transition: width .6s var(--ease), margin .6s var(--ease), opacity .4s var(--ease), transform .6s var(--ease), background-color var(--t-quick), color var(--t-quick);
+}
+.back svg { width: 14px; height: 14px; flex: none; }
+.back:hover { background: var(--ink); color: var(--bg); }
+body.in-dest .back { width: 36px; margin-right: 14px; opacity: 1; transform: none; }
+body:not(.in-dest) .back { visibility: hidden; transition-property: width, margin, opacity, transform, visibility; }
+
+/* =========================================================
+   03 — SCENE + LAYERS (the transition surface)
+   ========================================================= */
+.scene { position: fixed; inset: 0; }
+.layer {
+  position: absolute; inset: 0;
+  visibility: hidden;
+  transform-origin: 50% 35%;
+  will-change: transform, opacity;
+  background: var(--bg);
+}
+.layer.is-active { visibility: visible; }
+
+/* ---------- Arrival ---------- */
+.arrival {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--bar) var(--pad);
+  text-align: center;
+}
+.arrival {
+  --bg: var(--arrival-bg);              /* scopes the near-white surface to arrival, incl. the pill */
+}
+.arrival__title {
+  font-size: var(--h-arrival);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -0.06em;
+  color: var(--arrival-ink);
+}
+.arrival__title span { display: block; }
+.arrival__sub {
+  margin-top: clamp(28px, 3.6vw, 52px);
+  font-size: clamp(16px, 1.45vw, 21px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--arrival-sub);
+}
+.arrival .seg { margin-top: clamp(36px, 4.4vw, 64px); }
+.arrival .seg__opt { padding: 14px 28px; font-size: 16px; }
+/* Frame bars take the surface colour of the current screen. */
+body:not(.in-dest) .frame { background: var(--arrival-bg); }
+.frame { transition: background-color .9s var(--ease); }
+
+/* ---------- Segmented pill ---------- */
+.seg {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--ink);
+  border-radius: var(--pill);
+  background: var(--bg);
+}
+.seg__opt {
+  position: relative; z-index: 1;
+  padding: 12px 24px;
+  border-radius: var(--pill);
+  font-size: 15px;
+  white-space: nowrap;
+  transition: color var(--t-quick) var(--ease), background-color var(--t-quick);
+}
+.seg__opt:not(.is-on):hover { background: var(--wash); }
+.seg__opt.is-on { color: var(--bg); }
+.seg__ind {
+  position: absolute; top: 4px; bottom: 4px; left: 0; width: 0;
+  border-radius: var(--pill);
+  background: var(--ink);
+  opacity: 0;
+  transition: transform .5s var(--ease), width .5s var(--ease), opacity .25s;
+}
+.seg.has-value .seg__ind { opacity: 1; }
+.seg.no-anim .seg__ind { transition: opacity .25s; }
+.seg--s .seg__opt { padding: 9px 18px; font-size: 14px; }
+
+/* ---------- Destinations ---------- */
+.dest {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.dest__inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: calc(var(--bar) + clamp(24px, 6vh, 72px)) var(--pad) calc(var(--bar) + 72px);
+}
+.dest__index { margin-bottom: clamp(20px, 3vw, 32px); }
+.dest__title {
+  font-size: var(--h-dest);
+  font-weight: 400;
+  line-height: .92;
+  letter-spacing: -0.06em;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+.dest__title span { display: block; }
+.dest__statement {
+  margin-top: clamp(28px, 3.4vw, 48px);
+  font-size: clamp(20px, 2.1vw, 30px);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  max-width: 30ch;
+}
+.dest__explore { margin-top: 20px; }
+.module { margin-top: clamp(56px, 9vh, 104px); }
+.meta {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding-bottom: 14px; margin-bottom: 28px;
+  border-bottom: 1px solid var(--ink);
+}
+.tag { padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--pill); font-size: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 11px 20px;
+  border: 1px solid var(--ink);
+  border-radius: var(--pill);
+  font-size: 14px;
+  transition: background-color var(--t-quick), color var(--t-quick), opacity var(--t-quick);
+}
+.btn:hover { background: var(--wash); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* =========================================================
+   04 — MODULE: Systems / Variations (same beliefs, new decisions)
+   ========================================================= */
+.variations { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
+.stage-frame { display: grid; place-items: center; min-height: clamp(320px, 52vh, 560px); background: var(--tile); padding: clamp(16px, 3vw, 40px); }
+.comp { display: block; max-width: 100%; max-height: clamp(300px, 48vh, 520px); width: auto; height: auto; background: var(--bg); transition: aspect-ratio .6s var(--ease); }
+.comp text { font-family: Inter, sans-serif; font-weight: 400; }
+.beliefs { list-style: none; border-top: 1px solid var(--line); margin-bottom: 32px; }
+.beliefs li { display: grid; grid-template-columns: 40px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 17px; letter-spacing: -0.015em; }
+.variations__controls { display: grid; gap: 16px; justify-items: start; }
+
+/* =========================================================
+   05 — MODULE: Product / Intent journey (horizontal band)
+   ========================================================= */
+.journey { display: flex; gap: 8px; height: clamp(300px, 40vh, 420px); }
+.stage-card {
+  flex: 1 1 0; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 20px;
+  background: var(--tile);
+  text-align: left;
+  overflow: hidden;
+  transition: flex-grow .7s var(--ease), background-color .4s var(--ease), color .4s var(--ease);
+}
+.stage-card:hover { background: var(--tile-hover); }
+.stage-card.is-open { flex-grow: 3.2; background: var(--ink); color: var(--bg); cursor: default; }
+.stage-card__name { font-size: clamp(20px, 2vw, 28px); letter-spacing: var(--track-l); white-space: nowrap; }
+.stage-card__detail { opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .5s var(--ease); display: grid; gap: 0; }
+.stage-card.is-open .stage-card__detail { opacity: 1; transform: none; transition-delay: .25s; }
+.stage-card__detail div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(252,252,252,.2); font-size: 14px; white-space: nowrap; }
+.stage-card__detail dt { opacity: .55; }
+.journey__nav { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.journey__nav div { display: flex; gap: 8px; }
+
+/* =========================================================
+   06 — MODULE: Brand / Intersections (central diagram)
+   ========================================================= */
+.venn-wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.venn { width: 100%; max-width: 560px; justify-self: center; overflow: visible; }
+.venn circle { fill: var(--ink); fill-opacity: 0; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 6; transition: fill-opacity .6s var(--ease), stroke .4s; }
+.venn circle.on { fill-opacity: .09; stroke: var(--ink); stroke-dasharray: none; }
+.venn text { font: 500 12px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; fill: var(--ink-2); transition: fill .4s; }
+.venn text.on { fill: var(--ink); }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+.combo__label { font-size: clamp(28px, 2.8vw, 40px); letter-spacing: var(--track-l); line-height: 1; }
+.combo__kind { margin-top: 14px; }
+
+/* =========================================================
+   07 — MODULE: Future / Horizon (board)
+   ========================================================= */
+.horizon-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.col { border-top: 2px solid var(--line); padding-top: 14px; transition: opacity .5s var(--ease), border-color .5s var(--ease); }
+.col.is-focus { border-top-color: var(--ink); }
+.col:not(.is-focus) { opacity: .38; }
+.col:not(.is-focus):hover { opacity: .7; }
+.col__head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; text-align: left; margin-bottom: 16px; }
+.col__name { font-size: clamp(22px, 2.2vw, 32px); letter-spacing: var(--track-l); }
+.signals { list-style: none; display: grid; gap: 8px; }
+.signal {
+  width: 100%;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: var(--tile);
+  text-align: left; font-size: 14px;
+  transition: background-color var(--t-quick), color var(--t-quick);
+}
+.signal[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.signal__pin { font-size: 11px; text-transform: uppercase; letter-spacing: var(--track-s); opacity: .6; }
+
+/* =========================================================
+   08 — RESPONSIVE
+   ========================================================= */
+@media (max-width: 900px) {
+  .variations, .venn-wrap { grid-template-columns: 1fr; }
+  .journey { flex-direction: column; height: auto; }
+  .stage-card { flex: none; min-height: 64px; transition: background-color .4s var(--ease), color .4s var(--ease); }
+  .stage-card .stage-card__detail { display: none; }
+  .stage-card.is-open { min-height: 240px; }
+  .stage-card.is-open .stage-card__detail { display: grid; }
+  .stage-card__top { display: flex; justify-content: space-between; align-items: baseline; flex-direction: row-reverse; }
+  .board { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  :root { --bar: 52px; }
+  .frame { font-size: 10px; letter-spacing: .02em; }
+  .seg__opt, .arrival .seg__opt { padding: 12px 11px; font-size: 13px; }
+  .seg--s .seg__opt { padding: 8px 12px; font-size: 13px; }
+  .board { grid-template-columns: 1fr; }
+  .col:not(.is-focus) .signals { display: none; }
+  .col:not(.is-focus) .col__head { margin-bottom: 0; }
+  .horizon-bar { flex-direction: column; align-items: flex-start; }
+}
+
+/* Reduced motion: CSS transitions off; the engine also switches to a plain cross-fade. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="frame frame--top caps">
+  <span class="brand">
+    <button class="back" id="back" aria-label="Back to choices" tabindex="-1">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <span>BLANKO<sup>®</sup></span>
+  </span>
+  <span>Culture × Behaviour × Technology</span>
+</header>
+
+<div class="scene" id="scene">
+  <section class="layer arrival is-active" id="layer-arrival" aria-label="What matters to you?">
+    <h1 class="arrival__title" data-rise><span>Your time.</span><span>Your choice.</span></h1>
+    <p class="arrival__sub" data-rise>What matters to you?</p>
+    <div id="selector" data-rise></div>
+  </section>
+  <!-- destination layers are generated from CONFIG.intents -->
+</div>
+
+<footer class="frame frame--bottom caps">
+  <span id="where"></span>
+  <span><span class="state-no" id="state-no">00</span> / <span id="state-total">04</span></span>
+</footer>
+
+<script>
+/* =========================================================
+   A — BEHAVIOURAL CONFIGURATION
+   Intents, their routes and which module they load.
+   Modules are working experiments; content is structural only.
+   ========================================================= */
+const CONFIG = {
+  arrival: { state: '00' },
+  intents: [
+    { id: 'brand', label: 'Brand', key: '1', state: '01', module: 'intersections',
+      title: ['Easy to use.', 'Difficult to forget.'],
+      statement: 'Campaigns are doors. Product is experience. Brand is memory.',
+      explore: 'Explore culture, identity and world-building.',
+      moduleName: 'Intersections' },
+    { id: 'product', label: 'Product', key: '2', state: '02', module: 'journey',
+      title: ['Start with people.', 'Not interfaces.'],
+      statement: 'Stop telling me your story. Give me a reason to make you part of mine.',
+      explore: 'Explore human behaviour, intent and experience.',
+      moduleName: 'Intent' },
+    { id: 'systems', label: 'Systems', key: '3', state: '03', module: 'variations',
+      title: ['Consistency isn\u2019t repetition.'],
+      statement: 'It\u2019s making different decisions from the same set of beliefs.',
+      explore: 'Explore principles, coherence and adaptability.',
+      moduleName: 'Same beliefs' },
+    { id: 'future', label: 'Future', key: '4', state: '04', module: 'horizon',
+      title: ['The future doesn\u2019t come with instructions.'],
+      statement: 'Everyone is building worlds. Which ones will we want to live in?',
+      explore: 'Explore AI, emerging technology and working experiments.',
+      moduleName: 'Horizon' },
+  ],
+  moduleTag: 'In progress',
+  motion: {
+    ease: 'cubic-bezier(.32,.72,0,1)',
+    commitDelay: 240,                         // let the pill settle before the scene moves
+    forward: { out: 900, in: 1050, inDelay: 120, stagger: 70 },
+    back:    { out: 760, in: 950,  inDelay: 60 },
+    lift:  'translateY(-7vh) scale(.965)',    // arrival lifts away
+    rise:  'translateY(12vh) scale(.985)',    // destination rises from below
+    reduced: 220,
+  },
+};
+
+/* Module data. Structure only: no projects, outcomes or methods are implied. */
+const MODULE_DATA = {
+  journey: {
+    stages: ['Arrive', 'Orient', 'Act', 'Reflect', 'Return'],
+    fields: ['Intent', 'Behaviour', 'Experience'],
+  },
+  intersections: {
+    domains: [
+      { id: 'culture',  label: 'Culture',  cx: 150, cy: 130, lx: 62,  ly: 60,  anchor: 'start' },
+      { id: 'identity', label: 'Identity', cx: 250, cy: 130, lx: 338, ly: 60,  anchor: 'end' },
+      { id: 'world',    label: 'World',    cx: 200, cy: 215, lx: 200, ly: 326, anchor: 'middle' },
+    ],
+    kinds: ['Nothing selected', 'Single domain', 'Intersection', 'Convergence'],
+  },
+  variations: {
+    beliefs: ['One typeface.', 'Two colours.', 'One grid.'],
+    formats: [
+      { id: 'square',    label: 'Square',    w: 600, h: 600 },
+      { id: 'portrait',  label: 'Portrait',  w: 480, h: 600 },
+      { id: 'landscape', label: 'Landscape', w: 800, h: 450 },
+    ],
+    word: 'BLANKO',
+  },
+  horizon: {
+    horizons: ['Now', 'Next', 'Later', 'Beyond'],
+    signals: [[0, 'Signal 01'], [0, 'Signal 02'], [1, 'Signal 03'], [1, 'Signal 04'], [1, 'Signal 05'],
+              [2, 'Signal 06'], [2, 'Signal 07'], [3, 'Signal 08'], [3, 'Signal 09']],
+  },
+};
+
+/* =========================================================
+   B — STATE (single source of truth; survives every transition)
+   ========================================================= */
+const Store = {
+  route: null,          // null = arrival, otherwise an intent id
+  lastIntent: null,
+  journey:       { open: 0 },
+  intersections: { active: new Set(['culture', 'identity']) },
+  variations:    { format: 'square', decision: 1 },
+  horizon:       { focus: 1, pinned: new Set() },
+};
+
+/* =========================================================
+   C — HELPERS
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+class Segmented {
+  constructor(root, items, { onSelect, label, size = '' }) {
+    this.root = root;
+    root.classList.add('seg'); if (size) root.classList.add('seg--' + size);
+    root.setAttribute('role', 'group'); root.setAttribute('aria-label', label);
+    root.innerHTML = '<span class="seg__ind" aria-hidden="true"></span>' +
+      items.map(it => `<button class="seg__opt" data-value="${it.value}">${it.label}</button>`).join('');
+    this.ind = $('.seg__ind', root);
+    this.opts = $$('.seg__opt', root);
+    this.value = null;
+    this.opts.forEach((b, i) => {
+      b.addEventListener('click', () => onSelect(b.dataset.value));
+      b.addEventListener('keydown', e => {
+        const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+        e.preventDefault(); this.opts[(i + d + this.opts.length) % this.opts.length].focus();
+      });
+    });
+    new ResizeObserver(() => this.place(false)).observe(root);
+  }
+  set(value) {
+    const appearing = this.value == null && value != null;
+    this.value = value;
+    this.opts.forEach(b => {
+      const on = b.dataset.value === String(value);
+      b.classList.toggle('is-on', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    this.root.classList.toggle('has-value', value != null);
+    this.place(!appearing);
+  }
+  place(animate) {
+    const b = this.opts.find(o => o.dataset.value === String(this.value));
+    if (!b || !b.offsetWidth) return;
+    this.root.classList.toggle('no-anim', !animate);
+    this.ind.style.width = b.offsetWidth + 'px';
+    this.ind.style.transform = `translateX(${b.offsetLeft}px)`;
+    if (!animate) requestAnimationFrame(() => this.root.classList.remove('no-anim'));
+  }
+  option(value) { return this.opts.find(o => o.dataset.value === value); }
+}
+
+/* =========================================================
+   D — MODULES (presentation; provisional functionality)
+   Each mounts once into its destination and keeps its own DOM.
+   ========================================================= */
+const Modules = {
+
+  variations(root) {
+    const V = MODULE_DATA.variations, S = Store.variations;
+    root.innerHTML = `
+      <div class="variations">
+        <div class="stage-frame"><svg class="comp" role="img" aria-label="Composition"></svg></div>
+        <div>
+          <p class="caps mute" style="margin-bottom:14px">Beliefs — fixed</p>
+          <ol class="beliefs">${V.beliefs.map((b, i) => `<li><span class="caps mute">${pad(i + 1)}</span><span>${b}</span></li>`).join('')}</ol>
+          <div class="variations__controls">
+            <p class="caps mute">Context</p>
+            <div data-seg></div>
+            <button class="btn" data-decide>Make a new decision</button>
+          </div>
+        </div>
+      </div>`;
+    const svgEl = $('.comp', root);
+    const seg = new Segmented($('[data-seg]', root), V.formats.map(f => ({ value: f.id, label: f.label })),
+      { label: 'Context', size: 's', onSelect: v => { S.format = v; draw(true); } });
+
+    // Deterministic: the same decision number always yields the same choices.
+    const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+    const compose = (decision, W, H) => {
+      const r = rng(decision * 9973), cols = 6, rows = 6;
+      const m = Math.min(W, H) * .07, cw = (W - 2 * m) / cols, rh = (H - 2 * m) / rows;
+      const X = c => m + c * cw, Y = k => m + k * rh, pick = a => a[Math.floor(r() * a.length)];
+      const ink = '#111111', bg = '#FCFCFC', out = [];
+      for (let c = 0; c <= cols; c++) out.push(`<line x1="${X(c)}" y1="${m}" x2="${X(c)}" y2="${H - m}" stroke="#EEEEEE"/>`);
+      for (let k = 0; k <= rows; k++) out.push(`<line x1="${m}" y1="${Y(k)}" x2="${W - m}" y2="${Y(k)}" stroke="#EEEEEE"/>`);
+      const span = 2 + Math.floor(r() * 3), c0 = Math.floor(r() * (cols - span + 1)), k0 = Math.floor(r() * (rows - span + 1));
+      const shape = pick(['circle', 'rect', 'half']);
+      const sx = X(c0), sy = Y(k0), sw = span * cw, sh = span * rh, rad = Math.min(sw, sh) / 2;
+      if (shape === 'circle') out.push(`<circle cx="${sx + sw / 2}" cy="${sy + sh / 2}" r="${rad}" fill="${ink}"/>`);
+      if (shape === 'rect') out.push(`<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="${ink}"/>`);
+      if (shape === 'half') out.push(`<path d="M${sx} ${sy + sh / 2 + rad / 2} a${sw / 2} ${rad} 0 0 1 ${sw} 0 Z" fill="${ink}"/>`);
+      const rule = Math.floor(r() * (rows - 1)) + 1, a = Math.floor(r() * 3), b = a + 2 + Math.floor(r() * (cols - a - 1));
+      out.push(`<line x1="${X(a)}" y1="${Y(rule)}" x2="${X(Math.min(b, cols))}" y2="${Y(rule)}" stroke="${ink}" stroke-width="2"/>`);
+      out.push(`<circle cx="${X(1 + Math.floor(r() * (cols - 1)))}" cy="${Y(1 + Math.floor(r() * (rows - 1)))}" r="${Math.min(cw, rh) * .12}" fill="${ink}"/>`);
+      const size = rh * (.7 + r() * .5), row = Math.floor(r() * rows);
+      out.push(`<text x="${m}" y="${Y(row) + size * .82}" font-size="${size}" letter-spacing="${-size * .06}" fill="${bg}" style="mix-blend-mode:difference">${V.word}</text>`);
+      out.push(`<text x="${W - m}" y="${m - 10}" font-size="11" text-anchor="end" fill="#999999">${pad(decision)}</text>`);
+      return out.join('');
+    };
+
+    const draw = animate => {
+      const f = V.formats.find(x => x.id === S.format);
+      seg.set(S.format);
+      const paint = () => {
+        svgEl.setAttribute('viewBox', `0 0 ${f.w} ${f.h}`);
+        svgEl.setAttribute('width', f.w); svgEl.setAttribute('height', f.h);
+        svgEl.innerHTML = compose(S.decision, f.w, f.h);
+      };
+      if (!animate || reducedMotion()) return paint();
+      svgEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).onfinish = () => {
+        paint();
+        svgEl.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }],
+          { duration: 520, easing: CONFIG.motion.ease, fill: 'forwards' });
+      };
+    };
+    $('[data-decide]', root).addEventListener('click', () => { S.decision++; draw(true); });
+    draw(false);
+    return { status: () => `Decision ${pad(S.decision)}` };
+  },
+
+  journey(root) {
+    const stages = MODULE_DATA.journey.stages, S = Store.journey;
+    root.innerHTML = `
+      <div class="journey">${stages.map((s, i) => `
+        <button class="stage-card" data-i="${i}">
+          <span class="stage-card__top"><span class="caps">${pad(i + 1)}</span></span>
+          <span>
+            <span class="stage-card__name">${s}</span>
+            <dl class="stage-card__detail" style="margin-top:20px">${MODULE_DATA.journey.fields.map(f =>
+              `<div><dt>${f}</dt><dd>—</dd></div>`).join('')}
+            </dl>
+          </span>
+        </button>`).join('')}
+      </div>
+      <div class="journey__nav">
+        <span class="caps mute" data-pos></span>
+        <div><button class="btn" data-dir="-1">Previous</button><button class="btn" data-dir="1">Next</button></div>
+      </div>`;
+    const cards = $$('.stage-card', root);
+    const sync = () => {
+      cards.forEach((c, i) => {
+        c.classList.toggle('is-open', i === S.open);
+        c.setAttribute('aria-expanded', i === S.open);
+      });
+      $('[data-pos]', root).textContent = `Stage ${pad(S.open + 1)} / ${pad(stages.length)} — ${stages[S.open]}`;
+      const [prev, next] = $$('[data-dir]', root);
+      prev.disabled = S.open === 0; next.disabled = S.open === stages.length - 1;
+      prev.style.opacity = prev.disabled ? .25 : 1; next.style.opacity = next.disabled ? .25 : 1;
+    };
+    cards.forEach(c => c.addEventListener('click', () => { S.open = +c.dataset.i; sync(); }));
+    $$('[data-dir]', root).forEach(b => b.addEventListener('click', () => {
+      S.open = Math.min(stages.length - 1, Math.max(0, S.open + +b.dataset.dir)); sync();
+    }));
+    sync();
+    return { status: () => `Stage ${pad(S.open + 1)}` };
+  },
+
+  intersections(root) {
+    const doms = MODULE_DATA.intersections.domains, S = Store.intersections;
+    root.innerHTML = `
+      <div class="venn-wrap">
+        <svg class="venn" viewBox="0 0 400 330" role="img" aria-label="Intersection diagram">
+          ${doms.map(d => `<circle data-id="${d.id}" cx="${d.cx}" cy="${d.cy}" r="92"/>`).join('')}
+          ${doms.map(d => `<text data-id="${d.id}" x="${d.lx}" y="${d.ly}" text-anchor="${d.anchor}">${d.label}</text>`).join('')}
+        </svg>
+        <div>
+          <div class="toggles">${doms.map(d =>
+            `<button class="btn" data-id="${d.id}" aria-pressed="false">${d.label}</button>`).join('')}</div>
+          <p class="caps mute">Active space</p>
+          <p class="combo__label" data-combo style="margin-top:12px"></p>
+          <p class="combo__kind caps mute" data-kind></p>
+        </div>
+      </div>`;
+    const kinds = MODULE_DATA.intersections.kinds;
+    const sync = () => {
+      $$('[data-id]', root).forEach(el => {
+        const on = S.active.has(el.dataset.id);
+        if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', on); else el.classList.toggle('on', on);
+      });
+      const names = doms.filter(d => S.active.has(d.id)).map(d => d.label);
+      $('[data-combo]', root).textContent = names.length ? names.join(' × ') : '—';
+      $('[data-kind]', root).textContent = kinds[names.length];
+    };
+    $$('button[data-id]', root).forEach(b => b.addEventListener('click', () => {
+      S.active.has(b.dataset.id) ? S.active.delete(b.dataset.id) : S.active.add(b.dataset.id); sync();
+    }));
+    sync();
+    return { status: () => `${S.active.size} / ${doms.length} domains` };
+  },
+
+  horizon(root) {
+    const H = MODULE_DATA.horizon, S = Store.horizon;
+    root.innerHTML = `
+      <div class="horizon-bar"><div data-seg></div></div>
+      <div class="board">${H.horizons.map((h, hi) => `
+        <section class="col" data-h="${hi}">
+          <button class="col__head" data-h="${hi}"><span class="col__name">${h}</span><span class="caps mute" data-n></span></button>
+          <ul class="signals">${H.signals.map(([sh, name], si) => sh === hi ? `
+            <li><button class="signal" data-s="${si}" aria-pressed="false"><span>${name}</span><span class="signal__pin">Pin</span></button></li>` : '').join('')}
+          </ul>
+        </section>`).join('')}
+      </div>`;
+    const seg = new Segmented($('[data-seg]', root), H.horizons.map((h, i) => ({ value: i, label: h })),
+      { label: 'Horizon', size: 's', onSelect: v => { S.focus = +v; sync(); } });
+    const sync = () => {
+      seg.set(S.focus);
+      $$('.col', root).forEach(c => {
+        const i = +c.dataset.h;
+        c.classList.toggle('is-focus', i === S.focus);
+        $('[data-n]', c).textContent = pad(H.signals.filter(([h]) => h === i).length);
+      });
+      $$('.signal', root).forEach(b => {
+        const on = S.pinned.has(+b.dataset.s);
+        b.setAttribute('aria-pressed', on);
+        $('.signal__pin', b).textContent = on ? 'Pinned' : 'Pin';
+      });
+    };
+    $$('.col__head', root).forEach(b => b.addEventListener('click', () => { S.focus = +b.dataset.h; sync(); }));
+    $$('.signal', root).forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.s;
+      S.pinned.has(i) ? S.pinned.delete(i) : S.pinned.add(i);
+      S.focus = H.signals[i][0]; sync();
+    }));
+    sync();
+    return { status: () => `Pinned ${pad(S.pinned.size)}` };
+  },
+};
+
+/* =========================================================
+   E — TRANSITION ENGINE
+   One generic move between any two layers, in either direction.
+   forward: current lifts up and fades, next rises with depth.
+   back:    exact reverse.
+   ========================================================= */
+const Motion = {
+  async move(fromEl, toEl, dir) {
+    const M = CONFIG.motion, reduce = reducedMotion();
+    const t = dir === 'forward' ? M.forward : M.back;
+    const [outTo, inFrom] = dir === 'forward' ? [M.lift, M.rise] : [M.rise, M.lift];
+
+    toEl.classList.add('is-active');
+    toEl.inert = false; fromEl.inert = true;
+    fromEl.style.zIndex = 1; toEl.style.zIndex = 2;
+
+    const opts = (duration, delay = 0) => ({ duration, delay, easing: M.ease, fill: 'both' });
+    const anims = reduce ? [
+      fromEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: M.reduced, fill: 'both' }),
+      toEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: M.reduced, fill: 'both' }),
+    ] : [
+      fromEl.animate([{ transform: 'none', opacity: 1 }, { transform: outTo, opacity: 0 }], opts(t.out)),
+      toEl.animate([{ transform: inFrom, opacity: 0 }, { transform: 'none', opacity: 1 }], opts(t.in, t.inDelay)),
+      ...(dir === 'forward' ? Motion.stagger(toEl, t) : []),
+    ];
+    await Promise.allSettled(anims.map(a => a.finished));
+    fromEl.classList.remove('is-active');
+    anims.forEach(a => a.cancel());
+    fromEl.style.zIndex = toEl.style.zIndex = '';
+  },
+  stagger(el, t) {
+    return $$('[data-rise]', el).map((n, i) => n.animate(
+      [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 900, delay: t.inDelay + 180 + i * t.stagger, easing: CONFIG.motion.ease, fill: 'both' }));
+  },
+};
+
+/* =========================================================
+   F — CENTRAL CONTROLLER (routing, state, focus, history)
+   ========================================================= */
+const Controller = (() => {
+  const scene = $('#scene'), arrival = $('#layer-arrival');
+  const stateNo = $('#state-no'), where = $('#where'), backBtn = $('#back');
+  $('#state-total').textContent = pad(CONFIG.intents.length);
+  const byId = Object.fromEntries(CONFIG.intents.map(i => [i.id, i]));
+  const layers = { null: arrival };
+  const modules = {};
+
+  // Build destination layers from config.
+  CONFIG.intents.forEach(intent => {
+    const el = document.createElement('section');
+    el.className = 'layer dest';
+    el.id = 'layer-' + intent.id;
+    el.inert = true;
+    el.setAttribute('aria-labelledby', 'title-' + intent.id);
+    el.innerHTML = `
+      <div class="dest__inner">
+        <p class="dest__index caps mute" data-rise>${intent.state} — ${intent.label}</p>
+        <h2 class="dest__title" id="title-${intent.id}" tabindex="-1" data-rise>${intent.title.map(l => `<span>${l}</span>`).join('')}</h2>
+        <p class="dest__statement" data-rise>${intent.statement}</p>
+        <p class="dest__explore caps mute" data-rise>${intent.explore}</p>
+        <div class="module" data-rise>
+          <div class="meta caps"><span>${intent.moduleName} <span class="tag mute">${CONFIG.moduleTag}</span></span><span class="mute" data-status></span></div>
+          <div data-module></div>
+        </div>
+      </div>`;
+    scene.appendChild(el);
+    layers[intent.id] = el;
+    modules[intent.id] = Modules[intent.module]($('[data-module]', el));
+    const status = $('[data-status]', el);
+    const refresh = () => { status.textContent = modules[intent.id].status(); };
+    el.addEventListener('input', refresh); el.addEventListener('click', refresh); refresh();
+  });
+
+  const selector = new Segmented($('#selector'),
+    CONFIG.intents.map(i => ({ value: i.id, label: i.label })),
+    { label: 'What matters to you?', onSelect: id => open(id) });
+
+  /* Queue: always land on the latest request, never interrupt a move mid-flight. */
+  let busy = false, pending;
+  async function go(target) {
+    pending = target;
+    if (busy) return;
+    busy = true;
+    while (pending !== undefined) {
+      const next = pending; pending = undefined;
+      if (next === Store.route) continue;
+      const from = layers[Store.route], to = layers[next];
+      const dir = next === null ? 'back' : 'forward';
+      Store.route = next;
+      if (next) Store.lastIntent = next;
+      reflect();
+      await Motion.move(from, to, dir);
+      settleFocus();
+    }
+    busy = false;
+  }
+
+  function reflect() {
+    const intent = byId[Store.route];
+    document.body.classList.toggle('in-dest', !!intent);
+    document.body.dataset.route = Store.route || 'arrival';
+    stateNo.textContent = intent ? intent.state : CONFIG.arrival.state;
+    where.textContent = intent ? intent.label : '';
+    backBtn.tabIndex = intent ? 0 : -1;
+    selector.set(Store.lastIntent);
+    document.title = intent ? `BLANKO® — ${intent.label}` : 'BLANKO®';
+  }
+
+  function settleFocus() {
+    if (Store.route) $('#title-' + Store.route).focus({ preventScroll: true });
+    else selector.option(Store.lastIntent)?.focus({ preventScroll: true });
+  }
+
+  /* Public intents — routed through history so system back gestures work too. */
+  function open(id) {
+    if (!byId[id] || busy && pending === id) return;
+    selector.set(id);                                    // immediate tactile feedback
+    // From arrival: push (so Back returns there). Between destinations: replace (Back still means arrival).
+    const inDest = Store.route || (pending !== undefined && pending !== null);
+    history[inDest ? 'replaceState' : 'pushState']({ route: id }, '', '#' + id);
+    setTimeout(() => go(id), Store.route ? 0 : CONFIG.motion.commitDelay);
+  }
+  function back() {
+    if (!Store.route && pending === undefined) return;
+    if (history.state && history.state.route) history.back();
+    else { history.replaceState(null, '', location.pathname); go(null); }
+  }
+
+  window.addEventListener('popstate', e => go(e.state && byId[e.state.route] ? e.state.route : null));
+  backBtn.addEventListener('click', back);
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') return back();
+    if (e.target.closest('input')) return;
+    const intent = CONFIG.intents.find(i => i.key === e.key);
+    if (intent && intent.id !== Store.route) open(intent.id);
+  });
+
+  // Entry: deep link or arrival.
+  arrival.inert = false;
+  const initial = location.hash.slice(1);
+  if (byId[initial]) {
+    history.replaceState(null, '', location.pathname);
+    history.pushState({ route: initial }, '', '#' + initial);
+    go(initial);
+  } else {
+    reflect();
+    if (!reducedMotion()) Motion.stagger(arrival, { inDelay: 0, stagger: 90 });
+  }
+
+  return { open, back, get route() { return Store.route; } };
+})();
+</script>
+</body>
+</html>

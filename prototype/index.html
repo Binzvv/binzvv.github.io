@@ -88,8 +88,8 @@ button:disabled { cursor: default; }
 }
 .back svg { width: 14px; height: 14px; flex: none; }
 .back:hover { background: var(--ink); color: var(--bg); }
-body.in-dest .back { width: 36px; margin-right: 14px; opacity: 1; transform: none; }
-body:not(.in-dest) .back { visibility: hidden; transition-property: width, margin, opacity, transform, visibility; }
+body.in-dest .back, body.in-notes .back { width: 36px; margin-right: 14px; opacity: 1; transform: none; }
+body:not(.in-dest):not(.in-notes) .back { visibility: hidden; transition-property: width, margin, opacity, transform, visibility; }
 
 /* =========================================================
    03 — SCENE + LAYERS (the transition surface)
@@ -132,7 +132,40 @@ body:not(.in-dest) .back { visibility: hidden; transition-property: width, margi
 .arrival .seg__opt { padding: 14px 28px; font-size: 16px; }
 /* Frame bars take the surface colour of the current screen. */
 body:not(.in-dest) .frame { background: var(--arrival-bg); }
-.frame { transition: background-color .9s var(--ease); }
+
+/* ---------- Field Notes artefact (arrival, bottom-left) ---------- */
+.artefact {
+  position: absolute;
+  left: var(--pad); bottom: 22px;
+  display: flex; align-items: flex-end; gap: 14px;
+  text-align: left;
+}
+.artefact img {
+  display: block; width: 52px; height: auto;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 4px 6px rgba(17,17,17,.10)) drop-shadow(0 1px 1px rgba(17,17,17,.08));
+  transition: transform .7s var(--ease), filter .7s var(--ease);
+}
+.artefact span { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--arrival-sub); line-height: 1; padding-bottom: 2px; transition: color var(--t-quick); }
+.artefact:hover img, .artefact:focus-visible img {
+  transform: translateY(-4px) rotate(-1deg);
+  filter: drop-shadow(0 10px 14px rgba(17,17,17,.14)) drop-shadow(0 2px 2px rgba(17,17,17,.06));
+}
+.artefact:hover span, .artefact:focus-visible span { color: var(--ink); }
+.artefact:focus-visible { outline-offset: 6px; }
+body[data-route="arrival"] .frame--bottom { background: transparent; }
+
+/* ---------- Field Notes layer (the dark experience, embedded as-is) ---------- */
+.notes { background: #050505; }
+.notes iframe { display: block; width: 100%; height: 100%; border: 0; }
+.frame { transition: background-color .9s var(--ease), color .9s var(--ease), opacity .6s var(--ease); }
+.tagline { transition: opacity .6s var(--ease); }
+body.in-notes .frame { background: transparent; color: #f0f0ec; }
+body.in-notes .tagline { opacity: 0; }
+body.in-notes .frame--bottom { opacity: 0; }
+body.in-notes .back { border-color: rgba(240,240,236,.35); }
+body.in-notes .back:hover { background: #f0f0ec; color: #050505; }
+body.in-notes :focus-visible { outline-color: #f0f0ec; }
 
 /* ---------- Segmented pill ---------- */
 .seg {
@@ -317,12 +350,12 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
 
 <header class="frame frame--top caps">
   <span class="brand">
-    <button class="back" id="back" aria-label="Back to choices" tabindex="-1">
+    <button class="back" id="back" aria-label="Back" tabindex="-1">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
     </button>
     <span>BLANKO<sup>®</sup></span>
   </span>
-  <span>Culture × Behaviour × Technology</span>
+  <span class="tagline">Culture × Behaviour × Technology</span>
 </header>
 
 <div class="scene" id="scene">
@@ -330,6 +363,13 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
     <h1 class="arrival__title" data-rise><span>Your time.</span><span>Your choice.</span></h1>
     <p class="arrival__sub" data-rise>What matters to you?</p>
     <div id="selector" data-rise></div>
+    <button class="artefact" id="artefact" type="button" aria-label="Unfold my thinking. Opens the Field Notes" data-rise>
+      <img src="assets/field-notes-folded.webp" alt="" width="240" height="226">
+      <span>Unfold my thinking.</span>
+    </button>
+  </section>
+  <section class="layer notes" id="layer-notes" aria-label="Field Notes" inert>
+    <!-- the original Field Notes experience, loaded on first intent -->
   </section>
   <!-- destination layers are generated from CONFIG.intents -->
 </div>
@@ -415,12 +455,13 @@ const MODULE_DATA = {
    B — STATE (single source of truth; survives every transition)
    ========================================================= */
 const Store = {
-  route: null,          // null = arrival, otherwise an intent id
+  route: null,          // null = arrival, 'notes' = Field Notes, otherwise an intent id
   lastIntent: null,
   journey:       { open: 0 },
   intersections: { active: new Set(['culture', 'identity']) },
   variations:    { format: 'square', decision: 1 },
   horizon:       { focus: 1, pinned: new Set() },
+  notes:         { state: null },   // reported by the Field Notes page
 };
 
 /* =========================================================
@@ -697,8 +738,13 @@ const Controller = (() => {
   const stateNo = $('#state-no'), where = $('#where'), backBtn = $('#back');
   $('#state-total').textContent = pad(CONFIG.intents.length);
   const byId = Object.fromEntries(CONFIG.intents.map(i => [i.id, i]));
-  const layers = { null: arrival };
+  const notesLayer = $('#layer-notes'), artefact = $('#artefact');
+  const layers = { null: arrival, notes: notesLayer };
   const modules = {};
+  const NOTES = 'notes';
+  const isRoute = r => r === NOTES || !!byId[r];
+  const hashOf = r => r === NOTES ? 'field-notes' : r;
+  const routeOfHash = h => h === 'field-notes' ? NOTES : (byId[h] ? h : null);
 
   // Build destination layers from config.
   CONFIG.intents.forEach(intent => {
@@ -739,41 +785,56 @@ const Controller = (() => {
     while (pending !== undefined) {
       const next = pending; pending = undefined;
       if (next === Store.route) continue;
-      const from = layers[Store.route], to = layers[next];
-      const dir = next === null ? 'back' : 'forward';
+      const prev = Store.route, from = layers[prev], to = layers[next];
+      // Back toward arrival, or from a destination back to the Field Notes it was opened from.
+      const dir = next === null || (next === NOTES && byId[prev]) ? 'back' : 'forward';
       Store.route = next;
-      if (next) Store.lastIntent = next;
+      if (byId[next]) Store.lastIntent = next;
+      if (next === NOTES) Notes.enter();
       reflect();
       await Motion.move(from, to, dir);
-      settleFocus();
+      if (prev === NOTES) Notes.leave();
+      if (next === NOTES) Notes.arrived();
+      settleFocus(prev);
     }
     busy = false;
   }
 
   function reflect() {
-    const intent = byId[Store.route];
+    const intent = byId[Store.route], notes = Store.route === NOTES;
     document.body.classList.toggle('in-dest', !!intent);
+    document.body.classList.toggle('in-notes', notes);
     document.body.dataset.route = Store.route || 'arrival';
     stateNo.textContent = intent ? intent.state : CONFIG.arrival.state;
-    where.textContent = intent ? intent.label : '';
-    backBtn.tabIndex = intent ? 0 : -1;
+    where.textContent = intent ? intent.label : notes ? 'Field Notes' : '';
+    backBtn.tabIndex = Store.route ? 0 : -1;
     selector.set(Store.lastIntent);
-    document.title = intent ? `BLANKO® — ${intent.label}` : 'BLANKO®';
+    document.title = intent ? `BLANKO® — ${intent.label}` : notes ? 'BLANKO® — Field Notes' : 'BLANKO®';
   }
 
-  function settleFocus() {
-    if (Store.route) $('#title-' + Store.route).focus({ preventScroll: true });
+  function settleFocus(prev) {
+    if (Store.route === NOTES) Notes.focus();
+    else if (Store.route) $('#title-' + Store.route).focus({ preventScroll: true });
+    else if (prev === NOTES || !Store.lastIntent) artefact.focus({ preventScroll: true });
     else selector.option(Store.lastIntent)?.focus({ preventScroll: true });
   }
 
   /* Public intents — routed through history so system back gestures work too. */
+  /* Both entry points (the selector and the Field Notes) call open(): one router, one set of destinations. */
   function open(id) {
     if (!byId[id] || busy && pending === id) return;
     selector.set(id);                                    // immediate tactile feedback
-    // From arrival: push (so Back returns there). Between destinations: replace (Back still means arrival).
-    const inDest = Store.route || (pending !== undefined && pending !== null);
-    history[inDest ? 'replaceState' : 'pushState']({ route: id }, '', '#' + id);
+    // From arrival or Field Notes: push (so Back returns there). Between destinations: replace.
+    const at = pending !== undefined ? pending : Store.route;
+    history[byId[at] ? 'replaceState' : 'pushState']({ route: id }, '', '#' + id);
     setTimeout(() => go(id), Store.route ? 0 : CONFIG.motion.commitDelay);
+  }
+  function openNotes() {
+    const at = pending !== undefined ? pending : Store.route;
+    if (at !== null) return;                             // the artefact lives on arrival only
+    Notes.load();
+    history.pushState({ route: NOTES }, '', '#' + hashOf(NOTES));
+    go(NOTES);
   }
   function back() {
     if (!Store.route && pending === undefined) return;
@@ -781,7 +842,50 @@ const Controller = (() => {
     else { history.replaceState(null, '', location.pathname); go(null); }
   }
 
-  window.addEventListener('popstate', e => go(e.state && byId[e.state.route] ? e.state.route : null));
+  /* ---------- Field Notes: the original experience in its own document ---------- */
+  const Notes = (() => {
+    let frame = null, win = null, ready = false;
+    const send = type => win && win.postMessage({ source: 'blanko-site', type }, location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin);
+    function load() {
+      if (frame) return;
+      frame = document.createElement('iframe');
+      frame.title = 'BLANKO Field Notes';
+      frame.src = 'field-notes.html';
+      frame.addEventListener('load', () => { win = frame.contentWindow; if (Store.route !== NOTES) send('pause'); });
+      notesLayer.appendChild(frame);
+    }
+    window.addEventListener('message', e => {
+      if (!frame || e.source !== frame.contentWindow) return;
+      const d = e.data || {};
+      if (d.source !== 'blanko-notes') return;
+      win = frame.contentWindow;
+      if (d.type === 'ready') { ready = true; if (Store.route !== NOTES) send('pause'); else if (!busy) unfold(); }
+      else if (d.type === 'state') Store.notes.state = d.state;
+      else if (d.type === 'open' && byId[d.id] && Store.route === NOTES) open(d.id);
+      else if (d.type === 'key') { const i = CONFIG.intents.find(x => x.key === d.key); if (i && Store.route === NOTES) open(i.id); }
+      else if (d.type === 'exit' && Store.route === NOTES) back();
+    });
+    // The visitor chose to unfold; under reduced motion they unfold it themselves.
+    let unfolded = false;                                // only ever offered once, on first arrival
+    const unfold = () => {
+      if (unfolded || !ready || reducedMotion() || Store.route !== NOTES || Store.notes.state !== 'folded') return;
+      unfolded = true;
+      setTimeout(() => Store.route === NOTES && send('unfold'), 250);
+    };
+    return {
+      load,
+      enter() { load(); send('resume'); },
+      arrived() { unfold(); },
+      leave() { send('pause'); },
+      focus() { frame && frame.focus({ preventScroll: true }); },
+    };
+  })();
+
+  // Prefetch the Field Notes the moment the visitor shows interest in the artefact.
+  ['pointerenter', 'focus', 'touchstart'].forEach(t => artefact.addEventListener(t, () => Notes.load(), { passive: true }));
+  artefact.addEventListener('click', openNotes);
+
+  window.addEventListener('popstate', e => go(e.state && isRoute(e.state.route) ? e.state.route : null));
   backBtn.addEventListener('click', back);
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -793,17 +897,18 @@ const Controller = (() => {
 
   // Entry: deep link or arrival.
   arrival.inert = false;
-  const initial = location.hash.slice(1);
-  if (byId[initial]) {
+  const initial = routeOfHash(location.hash.slice(1));
+  if (initial) {
+    if (initial === NOTES) Notes.load();
     history.replaceState(null, '', location.pathname);
-    history.pushState({ route: initial }, '', '#' + initial);
+    history.pushState({ route: initial }, '', '#' + hashOf(initial));
     go(initial);
   } else {
     reflect();
     if (!reducedMotion()) Motion.stagger(arrival, { inDelay: 0, stagger: 90 });
   }
 
-  return { open, back, get route() { return Store.route; } };
+  return { open, openNotes, back, get route() { return Store.route; } };
 })();
 </script>
 </body>
