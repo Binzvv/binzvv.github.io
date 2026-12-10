@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
-   01 — DESIGN TOKENS (shared by every state)
+   01 — DESIGN TOKENS
    ========================================================= */
 :root {
   --bg: #F5F5F2;
@@ -17,29 +17,26 @@
   --ink-2: #6F6F6A;
   --line: #D8D8D2;
   --tile: #EAEAE5;
-  --tile-hover: #E1E1DB;
-  --dot: #BDBDB6;
+  --wash: rgba(17, 17, 17, .07);
 
   --pill: 999px;
   --pad: clamp(16px, 3vw, 32px);
   --bar: 64px;
   --max: 1200px;
 
-  --h-arrival: clamp(60px, 15vw, 232px);
-  --h-mode: clamp(36px, 6vw, 88px);
+  --h-arrival: clamp(52px, 10.5vw, 168px);
+  --h-dest: clamp(40px, 5.4vw, 88px);
   --track-xl: -0.055em;
   --track-l: -0.035em;
   --track-s: 0.04em;
 
-  --ease: cubic-bezier(.22, .8, .12, 1);
-  --t-shift: .85s;
+  --ease: cubic-bezier(.32, .72, 0, 1);   /* long, soft settle */
   --t-quick: .35s;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; overflow: hidden; }
 body {
-  min-height: 100svh;
   background: var(--bg);
   color: var(--ink);
   font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -51,14 +48,15 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; letter-spacing: inherit; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
+[tabindex="-1"]:focus { outline: none; }
 .caps { font-size: 12px; text-transform: uppercase; letter-spacing: var(--track-s); }
 .mute { color: var(--ink-2); }
 
 /* =========================================================
-   02 — FRAME (persistent identity)
+   02 — FRAME (persistent identity, never transitions)
    ========================================================= */
 .frame {
-  position: fixed; left: 0; right: 0; z-index: 10;
+  position: fixed; left: 0; right: 0; z-index: 20;
   height: var(--bar);
   padding: 0 var(--pad);
   display: flex; align-items: center; justify-content: space-between;
@@ -68,38 +66,60 @@ button:disabled { cursor: default; }
 .frame--top { top: 0; }
 .frame--bottom { bottom: 0; }
 .frame sup { font-size: .7em; vertical-align: .45em; margin-left: 1px; }
+.brand { display: flex; align-items: center; }
 .state-no { display: inline-block; min-width: 2ch; }
 
+.back {
+  pointer-events: auto;
+  display: grid; place-items: center;
+  width: 0; height: 36px;
+  margin-right: 0;
+  border: 1px solid var(--ink);
+  border-radius: var(--pill);
+  opacity: 0;
+  overflow: hidden;
+  transform: translateX(-8px);
+  transition: width .6s var(--ease), margin .6s var(--ease), opacity .4s var(--ease), transform .6s var(--ease), background-color var(--t-quick), color var(--t-quick);
+}
+.back svg { width: 14px; height: 14px; flex: none; }
+.back:hover { background: var(--ink); color: var(--bg); }
+body.in-dest .back { width: 36px; margin-right: 14px; opacity: 1; transform: none; }
+body:not(.in-dest) .back { visibility: hidden; transition-property: width, margin, opacity, transform, visibility; }
+
 /* =========================================================
-   03 — SHELL: headline + selector + stage
+   03 — SCENE + LAYERS (the transition surface)
    ========================================================= */
-.shell {
-  display: flex; flex-direction: column; align-items: center;
-  min-height: 100svh;
-  padding: 0 var(--pad);
+.scene { position: fixed; inset: 0; }
+.layer {
+  position: absolute; inset: 0;
+  visibility: hidden;
+  transform-origin: 50% 35%;
+  will-change: transform, opacity;
+  background: var(--bg);
 }
-body.is-mode .shell { padding-bottom: calc(var(--bar) + 56px); }
+.layer.is-active { visibility: visible; }
 
-.headline {
-  font-size: var(--h-arrival);
-  line-height: .95;
-  letter-spacing: var(--track-xl);
+/* ---------- Arrival ---------- */
+.arrival {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--bar) var(--pad);
   text-align: center;
-  text-wrap: balance;
-  max-width: 100%;
-  /* vertically centre headline + selector on arrival */
-  margin-top: max(calc(var(--bar) + 24px),
-                  calc(50svh - (var(--h-arrival) * .95 + 40px + 54px) / 2));
-  margin-bottom: 40px;
-  transition: margin var(--t-shift) var(--ease), font-size var(--t-shift) var(--ease);
 }
-body.is-mode .headline {
-  font-size: var(--h-mode);
-  margin-top: calc(var(--bar) + 56px);
-  margin-bottom: 32px;
+.arrival__title {
+  font-size: var(--h-arrival);
+  line-height: .92;
+  letter-spacing: var(--track-xl);
 }
+.arrival__title span { display: block; }
+.arrival__sub {
+  margin-top: clamp(20px, 3vw, 36px);
+  font-size: clamp(16px, 1.6vw, 21px);
+  letter-spacing: -0.015em;
+  color: var(--ink-2);
+}
+.arrival .seg { margin-top: clamp(28px, 3.6vw, 44px); }
 
-/* ---------- Segmented pill control (selector + Find filters) ---------- */
+/* ---------- Segmented pill ---------- */
 .seg {
   position: relative;
   display: inline-flex;
@@ -116,37 +136,52 @@ body.is-mode .headline {
   white-space: nowrap;
   transition: color var(--t-quick) var(--ease), background-color var(--t-quick);
 }
-.seg__opt:not([aria-selected="true"]):not([aria-pressed="true"]):hover { background: var(--tile); }
-.seg__opt[aria-selected="true"], .seg__opt[aria-pressed="true"] { color: var(--bg); }
+.seg__opt:not(.is-on):hover { background: var(--wash); }
+.seg__opt.is-on { color: var(--bg); }
 .seg__ind {
   position: absolute; top: 4px; bottom: 4px; left: 0; width: 0;
   border-radius: var(--pill);
   background: var(--ink);
   opacity: 0;
-  transition: transform .55s var(--ease), width .55s var(--ease), opacity .25s;
+  transition: transform .5s var(--ease), width .5s var(--ease), opacity .25s;
 }
 .seg.has-value .seg__ind { opacity: 1; }
 .seg.no-anim .seg__ind { transition: opacity .25s; }
 .seg--s .seg__opt { padding: 9px 18px; font-size: 14px; }
 
-.selector {
-  position: sticky;
-  top: calc((var(--bar) - 54px) / 2);   /* docks into the top frame on scroll */
-  z-index: 11;
+/* ---------- Destinations ---------- */
+.dest {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
-
-/* ---------- Stage ---------- */
-.stage { width: 100%; max-width: var(--max); margin-top: clamp(48px, 7vw, 88px); }
-body:not(.is-mode) .stage { display: none; }
-.view { display: none; }
-.view.is-active { display: block; animation: enter .75s var(--ease) .12s both; }
-@keyframes enter { from { opacity: 0; transform: translateY(20px); } }
-
+.dest__inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: calc(var(--bar) + clamp(24px, 6vh, 72px)) var(--pad) calc(var(--bar) + 72px);
+}
+.dest__index { margin-bottom: clamp(20px, 3vw, 32px); }
+.dest__title {
+  font-size: var(--h-dest);
+  line-height: .95;
+  letter-spacing: var(--track-xl);
+  max-width: 17ch;
+  text-wrap: balance;
+}
+.dest__sub {
+  margin-top: 20px;
+  font-size: clamp(17px, 1.7vw, 22px);
+  letter-spacing: -0.015em;
+  color: var(--ink-2);
+  max-width: 34ch;
+}
+.module { margin-top: clamp(40px, 6vh, 72px); }
 .meta {
   display: flex; justify-content: space-between; gap: 16px;
-  padding-bottom: 14px; margin-bottom: 24px;
+  padding-bottom: 14px; margin-bottom: 28px;
   border-bottom: 1px solid var(--ink);
 }
+.tag { padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--pill); font-size: 10px; }
 
 .btn {
   display: inline-flex; align-items: center; gap: 10px;
@@ -156,159 +191,112 @@ body:not(.is-mode) .stage { display: none; }
   font-size: 14px;
   transition: background-color var(--t-quick), color var(--t-quick), opacity var(--t-quick);
 }
-.btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
-.btn--solid { background: var(--ink); color: var(--bg); }
-.btn--solid:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
-.btn:disabled { opacity: .25; }
-.btn svg { width: 12px; height: 12px; }
+.btn:hover { background: var(--wash); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
 /* =========================================================
-   04 — EXPLORE: open discovery
+   04 — MODULE: Business / Decision lens (split instrument)
    ========================================================= */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  grid-auto-rows: clamp(170px, 17vw, 230px);
-  gap: 12px;
-  grid-template-areas:
-    "a a a a b b"
-    "a a a a c c"
-    "d d e e e e";
-}
-.tile {
-  position: relative;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px;
-  padding: clamp(16px, 2vw, 24px);
+.lens { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
+.criteria { display: grid; gap: 28px; }
+.criterion__row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.range { width: 100%; appearance: none; -webkit-appearance: none; background: none; height: 24px; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(var(--ink), var(--ink)) 0 / var(--fill, 50%) 100% no-repeat, var(--line); }
+.range::-moz-range-track { height: 2px; background: var(--line); }
+.range::-moz-range-progress { height: 2px; background: var(--ink); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; background: var(--ink); border: 0; }
+.range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--ink); border: 0; }
+.readout { border-top: 1px solid var(--line); padding-top: 20px; }
+.readout__score { font-size: clamp(96px, 14vw, 200px); line-height: .8; letter-spacing: var(--track-xl); }
+.readout__verdict { font-size: clamp(28px, 3vw, 40px); letter-spacing: var(--track-l); margin-top: 20px; }
+.meter { height: 2px; background: var(--line); margin-top: 28px; position: relative; }
+.meter span { position: absolute; inset: 0 auto 0 0; background: var(--ink); transition: width .6s var(--ease); }
+.meter__ticks { display: flex; justify-content: space-between; margin-top: 10px; }
+
+/* =========================================================
+   05 — MODULE: Experience / Journey (horizontal band)
+   ========================================================= */
+.journey { display: flex; gap: 8px; height: clamp(300px, 40vh, 420px); }
+.stage-card {
+  flex: 1 1 0; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 20px;
   background: var(--tile);
   text-align: left;
-  outline: 1.5px solid transparent; outline-offset: 5px;
-  transition: background-color var(--t-quick), outline-color var(--t-quick);
-}
-.tile:hover { background: var(--tile-hover); }
-.tile--inverse { background: var(--ink); color: var(--bg); }
-.tile--inverse:hover { background: #262626; }
-.tile[aria-pressed="true"] { outline-color: var(--ink); }
-.tile__top { display: flex; justify-content: space-between; }
-.tile__top .mark { opacity: 0; transition: opacity var(--t-quick); }
-.tile[aria-pressed="true"] .mark { opacity: 1; }
-.tile__art { align-self: center; justify-self: center; height: 100%; max-height: 112px; width: auto; max-width: 100%; aspect-ratio: 1; min-height: 0; }
-.tile--inverse .tile__art { max-height: 260px; }
-.tile__title { font-size: clamp(18px, 1.9vw, 26px); letter-spacing: var(--track-l); line-height: 1.05; }
-.tile--inverse .tile__title { font-size: clamp(28px, 3.8vw, 56px); }
-
-/* =========================================================
-   05 — LEARN: guided understanding
-   ========================================================= */
-.learn { display: grid; grid-template-columns: 220px 1fr; gap: clamp(24px, 6vw, 96px); }
-.steps { list-style: none; border-top: 1px solid var(--line); }
-.step {
-  width: 100%;
-  display: grid; grid-template-columns: 36px 1fr auto; align-items: baseline;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-2);
-  text-align: left;
-  transition: color var(--t-quick);
-}
-.step:hover, .step.is-done, .step.is-current { color: var(--ink); }
-.step__state { font-size: 11px; text-transform: uppercase; letter-spacing: var(--track-s); }
-.lesson__head { display: flex; align-items: baseline; gap: clamp(16px, 3vw, 40px); margin-bottom: 32px; }
-.lesson__no { font-size: clamp(72px, 11vw, 168px); line-height: .8; letter-spacing: var(--track-xl); }
-.lesson__name { font-size: clamp(28px, 3.4vw, 48px); letter-spacing: var(--track-l); }
-.lesson__body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; margin-bottom: 48px; }
-.lesson__text { font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; letter-spacing: -0.015em; max-width: 34ch; }
-.lesson__dl { border-top: 1px solid var(--line); }
-.lesson__dl div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 20px; }
-.progress span { height: 2px; background: var(--line); transition: background-color .5s var(--ease); }
-.progress span.on { background: var(--ink); }
-.lesson__foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.lesson__nav { display: flex; gap: 8px; }
-.lesson__swap { transition: opacity .2s var(--ease), transform .2s var(--ease); }
-.lesson__swap.out { opacity: 0; transform: translateY(6px); }
-
-/* =========================================================
-   06 — MAKE: creative workspace
-   ========================================================= */
-.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.toolbar__group { display: flex; flex-wrap: wrap; gap: 8px; }
-.canvas {
-  position: relative;
-  height: clamp(380px, 62vh, 640px);
-  border: 1px solid var(--ink);
-  background-color: var(--bg);
-  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.3px);
-  background-size: 24px 24px;
-  background-position: 12px 12px;
   overflow: hidden;
+  transition: flex-grow .7s var(--ease), background-color .4s var(--ease), color .4s var(--ease);
 }
-.canvas__empty, .canvas__hint { position: absolute; pointer-events: none; }
-.canvas__empty { inset: 0; display: grid; place-items: center; }
-.canvas__empty[hidden] { display: none; }
-.canvas__hint { left: 14px; bottom: 12px; }
-.obj {
-  position: absolute;
-  width: clamp(56px, 7vw, 96px); aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  outline: 1px solid transparent; outline-offset: 6px;
-}
-.obj svg { display: block; width: 100%; height: 100%; }
-.obj:focus { outline-color: var(--ink); }
-.obj.is-dragging { cursor: grabbing; }
-.obj.is-new svg { animation: pop .4s var(--ease) both; }
-@keyframes pop { from { transform: scale(.5); opacity: 0; } }
+.stage-card:hover { background: #E1E1DB; }
+.stage-card.is-open { flex-grow: 3.2; background: var(--ink); color: var(--bg); cursor: default; }
+.stage-card__name { font-size: clamp(20px, 2vw, 28px); letter-spacing: var(--track-l); white-space: nowrap; }
+.stage-card__detail { opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .5s var(--ease); display: grid; gap: 0; }
+.stage-card.is-open .stage-card__detail { opacity: 1; transform: none; transition-delay: .25s; }
+.stage-card__detail div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(245,245,242,.2); font-size: 14px; white-space: nowrap; }
+.stage-card__detail dt { opacity: .55; }
+.journey__nav { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.journey__nav div { display: flex; gap: 8px; }
 
 /* =========================================================
-   07 — FIND: focused retrieval
+   06 — MODULE: Creativity / Intersections (central diagram)
    ========================================================= */
-.find__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
-.index { list-style: none; }
-.row {
-  display: grid;
-  grid-template-columns: 48px 28px 1fr 140px 100px 56px;
-  align-items: center;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
+.venn-wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.venn { width: 100%; max-width: 560px; justify-self: center; overflow: visible; }
+.venn circle { fill: var(--ink); fill-opacity: 0; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 6; transition: fill-opacity .6s var(--ease), stroke .4s; }
+.venn circle.on { fill-opacity: .09; stroke: var(--ink); stroke-dasharray: none; }
+.venn text { font: 500 13px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; fill: var(--ink-2); transition: fill .4s; }
+.venn text.on { fill: var(--ink); }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+.combo__label { font-size: clamp(28px, 2.8vw, 40px); letter-spacing: var(--track-l); line-height: 1; }
+.combo__kind { margin-top: 14px; }
+
+/* =========================================================
+   07 — MODULE: Future / Horizon (board)
+   ========================================================= */
+.horizon-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.col { border-top: 2px solid var(--line); padding-top: 14px; transition: opacity .5s var(--ease), border-color .5s var(--ease); }
+.col.is-focus { border-top-color: var(--ink); }
+.col:not(.is-focus) { opacity: .38; }
+.col:not(.is-focus):hover { opacity: .7; }
+.col__head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; text-align: left; margin-bottom: 16px; }
+.col__name { font-size: clamp(22px, 2.2vw, 32px); letter-spacing: var(--track-l); }
+.signals { list-style: none; display: grid; gap: 8px; }
+.signal {
+  width: 100%;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: var(--tile);
+  text-align: left; font-size: 14px;
+  transition: background-color var(--t-quick), color var(--t-quick);
 }
-.row--head { padding: 0 0 10px; border-bottom-color: var(--ink); font-size: 11px; }
-.row svg { width: 16px; height: 16px; }
-.row > :last-child { text-align: right; }
-.row[hidden] { display: none; }
-.row:not(.row--head) { animation: enter .45s var(--ease) both; }
-.find__count { min-width: 9ch; text-align: right; }
+.signal[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.signal__pin { font-size: 11px; text-transform: uppercase; letter-spacing: var(--track-s); opacity: .6; }
 
 /* =========================================================
    08 — RESPONSIVE
    ========================================================= */
 @media (max-width: 900px) {
-  .grid { grid-template-columns: 1fr 1fr; grid-template-areas: "a a" "a a" "b c" "d e"; }
-  .learn { grid-template-columns: 1fr; }
-  .steps { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 0; border-bottom: 1px solid var(--line); }
-  .step { grid-template-columns: 1fr; gap: 4px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .step.is-current { border-bottom-color: var(--ink); }
-  .step__state { display: none; }
-  .lesson__body { grid-template-columns: 1fr; gap: 28px; }
+  .lens, .venn-wrap { grid-template-columns: 1fr; }
+  .journey { flex-direction: column; height: auto; }
+  .stage-card { flex: none; min-height: 64px; transition: background-color .4s var(--ease), color .4s var(--ease); }
+  .stage-card .stage-card__detail { display: none; }
+  .stage-card.is-open { min-height: 240px; }
+  .stage-card.is-open .stage-card__detail { display: grid; }
+  .stage-card__top { display: flex; justify-content: space-between; align-items: baseline; flex-direction: row-reverse; }
+  .board { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
   :root { --bar: 52px; }
   .frame { font-size: 11px; }
-  .selector { top: calc(var(--bar) + 6px); }
-  .seg__opt { padding: 11px 15px; font-size: 14px; }
+  .seg__opt { padding: 11px 11px; font-size: 13px; }
   .seg--s .seg__opt { padding: 8px 12px; font-size: 13px; }
-  .grid { grid-template-columns: 1fr; grid-auto-rows: 180px; grid-template-areas: "a" "a" "b" "c" "d" "e"; }
-  .row { grid-template-columns: 36px 24px 1fr 96px; }
-  .row > :nth-child(5), .row > :nth-child(6) { display: none; }
-  .row > :nth-child(4) { text-align: right; }
-  .find__bar { flex-direction: column; align-items: flex-start; }
+  .board { grid-template-columns: 1fr; }
+  .col:not(.is-focus) .signals { display: none; }
+  .col:not(.is-focus) .col__head { margin-bottom: 0; }
+  .horizon-bar { flex-direction: column; align-items: flex-start; }
 }
 
-/* =========================================================
-   09 — REDUCED MOTION
-   ========================================================= */
+/* Reduced motion: CSS transitions off; the engine also switches to a plain cross-fade. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -317,21 +305,23 @@ body:not(.is-mode) .stage { display: none; }
 <body>
 
 <header class="frame frame--top caps">
-  <span>BLANKO<sup>®</sup></span>
+  <span class="brand">
+    <button class="back" id="back" aria-label="Back to choices" tabindex="-1">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <span>BLANKO<sup>®</sup></span>
+  </span>
   <span>Experiment 001</span>
 </header>
 
-<main class="shell">
-  <h1 class="headline" id="headline" aria-live="polite">possibility.</h1>
-  <div class="selector" id="selector"></div>
-
-  <div class="stage" id="stage">
-    <section class="view" id="view-explore" role="tabpanel" aria-labelledby="opt-explore"></section>
-    <section class="view" id="view-learn"   role="tabpanel" aria-labelledby="opt-learn"></section>
-    <section class="view" id="view-make"    role="tabpanel" aria-labelledby="opt-make"></section>
-    <section class="view" id="view-find"    role="tabpanel" aria-labelledby="opt-find"></section>
-  </div>
-</main>
+<div class="scene" id="scene">
+  <section class="layer arrival is-active" id="layer-arrival" aria-label="Choose an intent">
+    <h1 class="arrival__title" data-rise><span>Your time.</span><span>Your choice.</span></h1>
+    <p class="arrival__sub" data-rise>What matters to you?</p>
+    <div id="selector" data-rise></div>
+  </section>
+  <!-- destination layers are generated from CONFIG.intents -->
+</div>
 
 <footer class="frame frame--bottom caps">
   <span>Behavioural Interface Lab</span>
@@ -341,93 +331,94 @@ body:not(.is-mode) .stage { display: none; }
 <script>
 /* =========================================================
    A — BEHAVIOURAL CONFIGURATION
-   What each intent is. Edit here to evolve the experiment;
-   the presentation layer reads from it and never hard-codes it.
+   Intents, their routes and which module they load.
+   Module content is provisional by design.
    ========================================================= */
 const CONFIG = {
-  arrival: { headline: 'possibility.', state: '00' },
-  modes: [
-    { id: 'explore', label: 'Explore', key: '1', state: '01', headline: 'Follow your curiosity.', purpose: 'Open discovery' },
-    { id: 'learn',   label: 'Learn',   key: '2', state: '02', headline: 'Learn by connecting.',   purpose: 'Guided understanding' },
-    { id: 'make',    label: 'Make',    key: '3', state: '03', headline: 'Make something.',        purpose: 'Creative workspace' },
-    { id: 'find',    label: 'Find',    key: '4', state: '04', headline: 'Find what matters.',     purpose: 'Focused retrieval' },
+  arrival: { state: '00' },
+  intents: [
+    { id: 'business',   label: 'Business',   key: '1', state: '01', module: 'decision',
+      title: 'Better decisions. Less friction.', sub: 'How design creates value for the business.',
+      moduleName: 'Decision lens' },
+    { id: 'experience', label: 'Experience', key: '2', state: '02', module: 'journey',
+      title: 'Built around people.', sub: 'How human behaviour shapes better experiences.',
+      moduleName: 'Journey' },
+    { id: 'creativity', label: 'Creativity', key: '3', state: '03', module: 'intersections',
+      title: 'Ideas that become worlds.', sub: 'Connecting culture, brand and technology.',
+      moduleName: 'Intersections' },
+    { id: 'future',     label: 'Future',     key: '4', state: '04', module: 'horizon',
+      title: 'What comes next?', sub: 'Exploring possibilities before they become conventions.',
+      moduleName: 'Horizon' },
   ],
-  findFilters: ['All', 'Design', 'Culture', 'Technology'],
-  canvas: { shapes: ['circle', 'square', 'triangle'], history: 100, doubleTapMs: 350 },
+  motion: {
+    ease: 'cubic-bezier(.32,.72,0,1)',
+    commitDelay: 240,                         // let the pill settle before the scene moves
+    forward: { out: 900, in: 1050, inDelay: 120, stagger: 70 },
+    back:    { out: 760, in: 950,  inDelay: 60 },
+    lift:  'translateY(-7vh) scale(.965)',    // arrival lifts away
+    rise:  'translateY(12vh) scale(.985)',    // destination rises from below
+    reduced: 220,
+  },
+};
+
+/* Provisional module data — placeholders until functionality is defined. */
+const MODULE_DATA = {
+  decision: {
+    criteria: [
+      { id: 'impact', label: 'Impact', invert: false, weight: .5 },
+      { id: 'effort', label: 'Effort', invert: true,  weight: .3 },
+      { id: 'risk',   label: 'Risk',   invert: true,  weight: .2 },
+    ],
+    verdicts: [[65, 'Pursue'], [45, 'Consider'], [0, 'Defer']],
+  },
+  journey: { stages: ['Arrive', 'Orient', 'Act', 'Reflect', 'Return'] },
+  intersections: { domains: [
+    { id: 'culture', label: 'Culture', cx: 150, cy: 130 },
+    { id: 'brand', label: 'Brand', cx: 250, cy: 130 },
+    { id: 'technology', label: 'Technology', cx: 200, cy: 215 },
+  ] },
+  horizon: {
+    horizons: ['Now', 'Next', 'Later', 'Beyond'],
+    signals: [[0, 'Signal 01'], [0, 'Signal 02'], [1, 'Signal 03'], [1, 'Signal 04'], [1, 'Signal 05'],
+              [2, 'Signal 06'], [2, 'Signal 07'], [3, 'Signal 08'], [3, 'Signal 09']],
+  },
 };
 
 /* =========================================================
-   B — CONTENT REPOSITORY (shared by Explore + Find)
-   ========================================================= */
-const CONTENT = [
-  { id: '01', title: 'Form and function',  category: 'Design',     format: 'Essay', year: 2024, art: 'circle' },
-  { id: '02', title: 'Culture in motion',  category: 'Culture',    format: 'Film',  year: 2025, art: 'arcs' },
-  { id: '03', title: 'The space between',  category: 'Design',     format: 'Study', year: 2023, art: 'pair' },
-  { id: '04', title: 'New ways of seeing', category: 'Technology', format: 'Tool',  year: 2026, art: 'triangle' },
-  { id: '05', title: 'Systems of meaning', category: 'Culture',    format: 'Index', year: 2025, art: 'grid' },
-];
-
-const CURRICULUM = [
-  { name: 'Observe', text: 'Look before you decide. Notice the shapes, gaps and repetitions in front of you without naming them yet.',
-    focus: 'Attention', outcome: 'A record of what is actually there' },
-  { name: 'Connect', text: 'Place two observations side by side. Meaning appears in the relationship, not in either part alone.',
-    focus: 'Relation',  outcome: 'Pairs, patterns and contrasts' },
-  { name: 'Compose', text: 'Arrange the connections into a whole. Structure is a decision about what belongs together.',
-    focus: 'Structure', outcome: 'One deliberate arrangement' },
-  { name: 'Reflect', text: 'Step back and compare where you began with where you arrived. What changed, and why?',
-    focus: 'Review',    outcome: 'A clearer way of seeing' },
-];
-
-/* =========================================================
-   C — STATE (single source of truth, persists across modes)
+   B — STATE (single source of truth; survives every transition)
    ========================================================= */
 const Store = {
-  mode: null,
-  explore: { selected: new Set() },
-  learn:   { stage: 0 },
-  make:    { objects: [], history: [], seq: 0 },
-  find:    { filter: 'All' },
+  route: null,          // null = arrival, otherwise an intent id
+  lastIntent: null,
+  decision:      { impact: 70, effort: 40, risk: 30 },
+  journey:       { open: 0 },
+  intersections: { active: new Set(['culture', 'brand']) },
+  horizon:       { focus: 1, pinned: new Set() },
 };
 
 /* =========================================================
-   D — PRESENTATION HELPERS
+   C — HELPERS
    ========================================================= */
-const $ = (sel, root = document) => root.querySelector(sel);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const pad = n => String(n).padStart(2, '0');
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const Art = {
-  circle:   '<circle cx="50" cy="50" r="40" fill="currentColor"/>',
-  square:   '<rect x="12" y="12" width="76" height="76" fill="currentColor"/>',
-  triangle: '<polygon points="50,10 92,88 8,88" fill="currentColor"/>',
-  arcs:     '<g fill="none" stroke="currentColor" stroke-width="6"><path d="M8 92A84 84 0 0 1 92 8"/><path d="M28 92A64 64 0 0 1 92 28"/><path d="M48 92A44 44 0 0 1 92 48"/></g>',
-  pair:     '<circle cx="26" cy="50" r="22" fill="currentColor"/><circle cx="74" cy="50" r="22" fill="none" stroke="currentColor" stroke-width="6"/>',
-  grid:     '<g fill="none" stroke="currentColor" stroke-width="5">' +
-            [0,1,2].flatMap(r => [0,1,2].map(c => `<rect x="${8+c*30}" y="${8+r*30}" width="24" height="24"${r===1&&c===1?' fill="currentColor"':''}/>`)).join('') + '</g>',
-};
-const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${Art[name]}</svg>`;
-
-/* Segmented pill: one continuous control with a travelling indicator. */
 class Segmented {
-  constructor(root, items, { onSelect, role = 'tablist', label, size = '' }) {
-    this.root = root; this.role = role;
+  constructor(root, items, { onSelect, label, size = '' }) {
+    this.root = root;
     root.classList.add('seg'); if (size) root.classList.add('seg--' + size);
-    root.setAttribute('role', role === 'tablist' ? 'tablist' : 'group');
-    root.setAttribute('aria-label', label);
-    root.innerHTML = '<span class="seg__ind" aria-hidden="true"></span>' + items.map(it =>
-      `<button class="seg__opt" ${it.domId ? `id="${it.domId}"` : ''} data-value="${it.value}" ${role === 'tablist'
-        ? `role="tab" aria-selected="false" aria-controls="view-${it.value}"` : 'aria-pressed="false"'}>${it.label}</button>`).join('');
+    root.setAttribute('role', 'group'); root.setAttribute('aria-label', label);
+    root.innerHTML = '<span class="seg__ind" aria-hidden="true"></span>' +
+      items.map(it => `<button class="seg__opt" data-value="${it.value}">${it.label}</button>`).join('');
     this.ind = $('.seg__ind', root);
-    this.opts = [...root.querySelectorAll('.seg__opt')];
+    this.opts = $$('.seg__opt', root);
     this.value = null;
     this.opts.forEach((b, i) => {
       b.addEventListener('click', () => onSelect(b.dataset.value));
       b.addEventListener('keydown', e => {
         const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
-        e.preventDefault();
-        const next = this.opts[(i + d + this.opts.length) % this.opts.length];
-        next.focus(); if (next.dataset.value !== this.value) onSelect(next.dataset.value);
+        e.preventDefault(); this.opts[(i + d + this.opts.length) % this.opts.length].focus();
       });
     });
     new ResizeObserver(() => this.place(false)).observe(root);
@@ -436,289 +427,326 @@ class Segmented {
     const appearing = this.value == null && value != null;
     this.value = value;
     this.opts.forEach(b => {
-      const on = b.dataset.value === value;
-      b.setAttribute(this.role === 'tablist' ? 'aria-selected' : 'aria-pressed', on);
-      if (this.role === 'tablist') b.tabIndex = on || (value == null && b === this.opts[0]) ? 0 : -1;
+      const on = b.dataset.value === String(value);
+      b.classList.toggle('is-on', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     this.root.classList.toggle('has-value', value != null);
     this.place(!appearing);
   }
   place(animate) {
-    const b = this.opts.find(o => o.dataset.value === this.value);
+    const b = this.opts.find(o => o.dataset.value === String(this.value));
     if (!b || !b.offsetWidth) return;
     this.root.classList.toggle('no-anim', !animate);
     this.ind.style.width = b.offsetWidth + 'px';
     this.ind.style.transform = `translateX(${b.offsetLeft}px)`;
     if (!animate) requestAnimationFrame(() => this.root.classList.remove('no-anim'));
   }
+  option(value) { return this.opts.find(o => o.dataset.value === value); }
 }
 
 /* =========================================================
-   E — VIEWS (presentation; each mounts once and keeps its DOM)
+   D — MODULES (presentation; provisional functionality)
+   Each mounts once into its destination and keeps its own DOM.
    ========================================================= */
-const Views = {
+const Modules = {
 
-  explore(root, mode) {
-    const S = Store.explore;
+  decision(root) {
+    const D = MODULE_DATA.decision, S = Store.decision;
     root.innerHTML = `
-      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span class="mute" data-count></span></div>
-      <div class="grid">${CONTENT.map((c, i) => `
-        <button class="tile${i === 0 ? ' tile--inverse' : ''}" style="grid-area:${'abcde'[i]}" data-id="${c.id}" aria-pressed="false">
-          <span class="tile__top caps"><span>${c.id} <span class="mark">● Selected</span></span><span>${c.category}</span></span>
-          ${svg(c.art, 'tile__art')}
-          <span class="tile__title">${c.title}</span>
-        </button>`).join('')}
-      </div>`;
-    const count = $('[data-count]', root);
-    const sync = () => {
-      root.querySelectorAll('.tile').forEach(t => t.setAttribute('aria-pressed', S.selected.has(t.dataset.id)));
-      count.textContent = `Selected ${pad(S.selected.size)} / ${pad(CONTENT.length)}`;
-    };
-    root.addEventListener('click', e => {
-      const t = e.target.closest('.tile'); if (!t) return;
-      S.selected.has(t.dataset.id) ? S.selected.delete(t.dataset.id) : S.selected.add(t.dataset.id);
-      sync();
-    });
-    sync();
-  },
-
-  learn(root, mode) {
-    const S = Store.learn;
-    const last = CURRICULUM.length - 1;
-    root.innerHTML = `
-      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span class="mute" data-count></span></div>
-      <div class="learn">
-        <ol class="steps">${CURRICULUM.map((s, i) => `
-          <li><button class="step" data-i="${i}"><span class="caps">${pad(i + 1)}</span><span>${s.name}</span><span class="step__state"></span></button></li>`).join('')}
-        </ol>
-        <article class="lesson">
-          <div class="lesson__swap">
-            <div class="lesson__head"><span class="lesson__no"></span><span class="lesson__name"></span></div>
-            <div class="lesson__body">
-              <p class="lesson__text"></p>
-              <dl class="lesson__dl">
-                <div><dt class="caps mute">Focus</dt><dd data-focus></dd></div>
-                <div><dt class="caps mute">Outcome</dt><dd data-outcome></dd></div>
-              </dl>
-            </div>
-          </div>
-          <div class="progress" aria-hidden="true">${CURRICULUM.map(() => '<span></span>').join('')}</div>
-          <div class="lesson__foot">
-            <span class="caps mute" data-of></span>
-            <div class="lesson__nav">
-              <button class="btn" data-dir="-1">Back</button>
-              <button class="btn btn--solid" data-dir="1">Next</button>
-            </div>
-          </div>
-        </article>
-      </div>`;
-    const swap = $('.lesson__swap', root);
-    const [back, next] = root.querySelectorAll('[data-dir]');
-    const fill = () => {
-      const s = CURRICULUM[S.stage];
-      $('.lesson__no', root).textContent = pad(S.stage + 1);
-      $('.lesson__name', root).textContent = s.name;
-      $('.lesson__text', root).textContent = s.text;
-      $('[data-focus]', root).textContent = s.focus;
-      $('[data-outcome]', root).textContent = s.outcome;
-    };
-    const sync = (animate) => {
-      root.querySelectorAll('.step').forEach((b, i) => {
-        b.classList.toggle('is-done', i < S.stage);
-        b.classList.toggle('is-current', i === S.stage);
-        if (i === S.stage) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-        $('.step__state', b).textContent = i < S.stage ? 'Done' : i === S.stage ? '●' : '';
-      });
-      root.querySelectorAll('.progress span').forEach((p, i) => p.classList.toggle('on', i <= S.stage));
-      const label = `Stage ${pad(S.stage + 1)} / ${pad(CURRICULUM.length)}`;
-      $('[data-of]', root).textContent = label;
-      $('[data-count]', root).textContent = label;
-      back.disabled = S.stage === 0;
-      next.textContent = S.stage === last ? 'Restart' : 'Next';
-      if (!animate || reducedMotion()) return fill();
-      swap.classList.add('out');
-      setTimeout(() => { fill(); swap.classList.remove('out'); }, 200);
-    };
-    const go = i => { if (i === S.stage) return; S.stage = i; sync(true); };
-    root.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => go(+b.dataset.i)));
-    back.addEventListener('click', () => go(Math.max(0, S.stage - 1)));
-    next.addEventListener('click', () => go(S.stage === last ? 0 : S.stage + 1));
-    sync(false);
-  },
-
-  make(root, mode) {
-    const S = Store.make, C = CONFIG.canvas;
-    root.innerHTML = `
-      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span data-count aria-live="polite"></span></div>
-      <div class="toolbar">
-        <div class="toolbar__group">${C.shapes.map(s =>
-          `<button class="btn" data-add="${s}">${svg(s)}Add ${s}</button>`).join('')}</div>
-        <div class="toolbar__group">
-          <button class="btn" data-act="undo">Undo</button>
-          <button class="btn" data-act="clear">Clear</button>
+      <div class="lens">
+        <div class="criteria">${D.criteria.map(c => `
+          <label class="criterion">
+            <span class="criterion__row"><span>${c.label}</span><span class="mute" data-val="${c.id}"></span></span>
+            <input class="range" type="range" min="0" max="100" step="1" data-id="${c.id}" value="${S[c.id]}">
+          </label>`).join('')}
         </div>
-      </div>
-      <div class="canvas" aria-label="Canvas">
-        <p class="canvas__empty caps mute">Empty canvas</p>
-        <p class="canvas__hint caps mute">Drag to move · Double-click to remove</p>
+        <div class="readout" aria-live="polite">
+          <p class="caps mute">Priority</p>
+          <div class="readout__score" data-score></div>
+          <p class="readout__verdict" data-verdict></p>
+          <div class="meter"><span data-meter></span></div>
+          <div class="meter__ticks caps mute"><span>Defer</span><span>Consider</span><span>Pursue</span></div>
+        </div>
       </div>`;
-    const canvas = $('.canvas', root), empty = $('.canvas__empty', root);
-    const undoBtn = $('[data-act="undo"]', root), clearBtn = $('[data-act="clear"]', root);
-    let lastTap = {};
-
-    const snapshot = () => JSON.stringify(S.objects);
-    const remember = snap => { S.history.push(snap); if (S.history.length > C.history) S.history.shift(); };
-    const syncControls = () => {
-      $('[data-count]', root).textContent = `Objects ${pad(S.objects.length)}`;
-      empty.hidden = S.objects.length > 0;
-      undoBtn.disabled = !S.history.length;
-      clearBtn.disabled = !S.objects.length;
-    };
-    const render = (newId) => {
-      canvas.querySelectorAll('.obj').forEach(el => el.remove());
-      S.objects.forEach(o => {
-        const el = document.createElement('div');
-        el.className = 'obj' + (o.id === newId ? ' is-new' : '');
-        el.dataset.id = o.id; el.tabIndex = 0;
-        el.setAttribute('role', 'img'); el.setAttribute('aria-label', o.type);
-        el.style.left = o.x + '%'; el.style.top = o.y + '%';
-        el.innerHTML = svg(o.type);
-        canvas.appendChild(el);
+    const score = () => Math.round(D.criteria.reduce((t, c) =>
+      t + (c.invert ? 100 - S[c.id] : S[c.id]) * c.weight, 0));
+    const sync = () => {
+      $$('.range', root).forEach(r => {
+        r.style.setProperty('--fill', r.value + '%');
+        $(`[data-val="${r.dataset.id}"]`, root).textContent = pad(+r.value);
       });
-      syncControls();
+      const s = score();
+      $('[data-score]', root).textContent = pad(s);
+      $('[data-verdict]', root).textContent = D.verdicts.find(([min]) => s >= min)[1];
+      $('[data-meter]', root).style.width = s + '%';
     };
-    const add = type => {
-      remember(snapshot());
-      const n = S.objects.length;
-      S.objects.push({ id: ++S.seq, type, x: 50 + ((n % 5) - 2) * 9, y: 50 + ((n % 3) - 1) * 16 });
-      render(S.seq);
-    };
-    const remove = id => { remember(snapshot()); S.objects = S.objects.filter(o => o.id !== id); render(); };
-
-    root.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => add(b.dataset.add)));
-    undoBtn.addEventListener('click', () => { if (S.history.length) { S.objects = JSON.parse(S.history.pop()); render(); } });
-    clearBtn.addEventListener('click', () => { if (S.objects.length) { remember(snapshot()); S.objects = []; render(); } });
-
-    canvas.addEventListener('pointerdown', e => {
-      const el = e.target.closest('.obj'); if (!el) return;
-      e.preventDefault(); el.focus({ preventScroll: true });
-      const id = +el.dataset.id, o = S.objects.find(x => x.id === id);
-      const rect = canvas.getBoundingClientRect();
-      const sx = e.clientX, sy = e.clientY, ox = o.x, oy = o.y, before = snapshot();
-      let moved = false;
-      el.setPointerCapture(e.pointerId);
-      el.classList.add('is-dragging');
-      const move = ev => {
-        const dx = ev.clientX - sx, dy = ev.clientY - sy;
-        if (!moved && Math.hypot(dx, dy) < 4) return;
-        moved = true;
-        o.x = clamp(ox + dx / rect.width * 100, 3, 97);
-        o.y = clamp(oy + dy / rect.height * 100, 4, 96);
-        el.style.left = o.x + '%'; el.style.top = o.y + '%';
-      };
-      const up = () => {
-        el.removeEventListener('pointermove', move);
-        el.removeEventListener('pointerup', up);
-        el.removeEventListener('pointercancel', up);
-        el.classList.remove('is-dragging');
-        if (moved) { remember(before); syncControls(); return; }
-        const now = performance.now();
-        if (lastTap.id === id && now - lastTap.t < C.doubleTapMs) { lastTap = {}; remove(id); }
-        else lastTap = { id, t: now };
-      };
-      el.addEventListener('pointermove', move);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-    });
-    canvas.addEventListener('keydown', e => {
-      const el = e.target.closest('.obj');
-      if (el && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); remove(+el.dataset.id); }
-    });
-    render();
+    $$('.range', root).forEach(r => r.addEventListener('input', () => { S[r.dataset.id] = +r.value; sync(); }));
+    sync();
+    return { status: () => `Score ${pad(score())}` };
   },
 
-  find(root, mode) {
-    const S = Store.find;
+  journey(root) {
+    const stages = MODULE_DATA.journey.stages, S = Store.journey;
     root.innerHTML = `
-      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span class="mute">Index of ${pad(CONTENT.length)}</span></div>
-      <div class="find__bar">
-        <div data-filters></div>
-        <span class="caps find__count" data-count aria-live="polite"></span>
+      <div class="journey">${stages.map((s, i) => `
+        <button class="stage-card" data-i="${i}">
+          <span class="stage-card__top"><span class="caps">${pad(i + 1)}</span></span>
+          <span>
+            <span class="stage-card__name">${s}</span>
+            <dl class="stage-card__detail" style="margin-top:20px">
+              <div><dt>Need</dt><dd>Placeholder</dd></div>
+              <div><dt>Behaviour</dt><dd>Placeholder</dd></div>
+              <div><dt>Signal</dt><dd>Placeholder</dd></div>
+            </dl>
+          </span>
+        </button>`).join('')}
       </div>
-      <ul class="index">
-        <li class="row row--head caps mute"><span>No.</span><span></span><span>Title</span><span>Category</span><span>Format</span><span>Year</span></li>
-        ${CONTENT.map(c => `
-        <li class="row" data-cat="${c.category}">
-          <span class="caps mute">${c.id}</span>${svg(c.art)}<span>${c.title}</span>
-          <span class="mute">${c.category}</span><span class="mute">${c.format}</span><span class="mute">${c.year}</span>
-        </li>`).join('')}
-      </ul>`;
-    const rows = [...root.querySelectorAll('.row:not(.row--head)')];
-    const filters = new Segmented($('[data-filters]', root),
-      CONFIG.findFilters.map(f => ({ value: f, label: f })),
-      { role: 'group', label: 'Filter by category', size: 's', onSelect: v => { S.filter = v; sync(); } });
+      <div class="journey__nav">
+        <span class="caps mute" data-pos></span>
+        <div><button class="btn" data-dir="-1">Previous</button><button class="btn" data-dir="1">Next</button></div>
+      </div>`;
+    const cards = $$('.stage-card', root);
     const sync = () => {
-      filters.set(S.filter);
-      let n = 0;
-      rows.forEach(r => { const show = S.filter === 'All' || r.dataset.cat === S.filter; r.hidden = !show; if (show) n++; });
-      $('[data-count]', root).textContent = `${pad(n)} ${n === 1 ? 'Result' : 'Results'}`;
+      cards.forEach((c, i) => {
+        c.classList.toggle('is-open', i === S.open);
+        c.setAttribute('aria-expanded', i === S.open);
+      });
+      $('[data-pos]', root).textContent = `Stage ${pad(S.open + 1)} / ${pad(stages.length)} — ${stages[S.open]}`;
+      const [prev, next] = $$('[data-dir]', root);
+      prev.disabled = S.open === 0; next.disabled = S.open === stages.length - 1;
+      prev.style.opacity = prev.disabled ? .25 : 1; next.style.opacity = next.disabled ? .25 : 1;
     };
+    cards.forEach(c => c.addEventListener('click', () => { S.open = +c.dataset.i; sync(); }));
+    $$('[data-dir]', root).forEach(b => b.addEventListener('click', () => {
+      S.open = Math.min(stages.length - 1, Math.max(0, S.open + +b.dataset.dir)); sync();
+    }));
     sync();
+    return { status: () => `Stage ${pad(S.open + 1)}` };
+  },
+
+  intersections(root) {
+    const doms = MODULE_DATA.intersections.domains, S = Store.intersections;
+    root.innerHTML = `
+      <div class="venn-wrap">
+        <svg class="venn" viewBox="0 0 400 330" role="img" aria-label="Intersection diagram">
+          ${doms.map(d => `<circle data-id="${d.id}" cx="${d.cx}" cy="${d.cy}" r="92"/>`).join('')}
+          <text data-id="culture" x="62" y="60">Culture</text>
+          <text data-id="brand" x="282" y="60">Brand</text>
+          <text data-id="technology" x="200" y="326" text-anchor="middle">Technology</text>
+        </svg>
+        <div>
+          <div class="toggles">${doms.map(d =>
+            `<button class="btn" data-id="${d.id}" aria-pressed="false">${d.label}</button>`).join('')}</div>
+          <p class="caps mute">Active space</p>
+          <p class="combo__label" data-combo style="margin-top:12px"></p>
+          <p class="combo__kind caps mute" data-kind></p>
+        </div>
+      </div>`;
+    const kinds = ['Nothing selected', 'Single domain', 'Intersection', 'Convergence'];
+    const sync = () => {
+      $$('[data-id]', root).forEach(el => {
+        const on = S.active.has(el.dataset.id);
+        if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', on); else el.classList.toggle('on', on);
+      });
+      const names = doms.filter(d => S.active.has(d.id)).map(d => d.label);
+      $('[data-combo]', root).textContent = names.length ? names.join(' × ') : '—';
+      $('[data-kind]', root).textContent = kinds[names.length];
+    };
+    $$('button[data-id]', root).forEach(b => b.addEventListener('click', () => {
+      S.active.has(b.dataset.id) ? S.active.delete(b.dataset.id) : S.active.add(b.dataset.id); sync();
+    }));
+    sync();
+    return { status: () => `${S.active.size} / ${doms.length} domains` };
+  },
+
+  horizon(root) {
+    const H = MODULE_DATA.horizon, S = Store.horizon;
+    root.innerHTML = `
+      <div class="horizon-bar"><div data-seg></div></div>
+      <div class="board">${H.horizons.map((h, hi) => `
+        <section class="col" data-h="${hi}">
+          <button class="col__head" data-h="${hi}"><span class="col__name">${h}</span><span class="caps mute" data-n></span></button>
+          <ul class="signals">${H.signals.map(([sh, name], si) => sh === hi ? `
+            <li><button class="signal" data-s="${si}" aria-pressed="false"><span>${name}</span><span class="signal__pin">Pin</span></button></li>` : '').join('')}
+          </ul>
+        </section>`).join('')}
+      </div>`;
+    const seg = new Segmented($('[data-seg]', root), H.horizons.map((h, i) => ({ value: i, label: h })),
+      { label: 'Horizon', size: 's', onSelect: v => { S.focus = +v; sync(); } });
+    const sync = () => {
+      seg.set(S.focus);
+      $$('.col', root).forEach(c => {
+        const i = +c.dataset.h;
+        c.classList.toggle('is-focus', i === S.focus);
+        $('[data-n]', c).textContent = pad(H.signals.filter(([h]) => h === i).length);
+      });
+      $$('.signal', root).forEach(b => {
+        const on = S.pinned.has(+b.dataset.s);
+        b.setAttribute('aria-pressed', on);
+        $('.signal__pin', b).textContent = on ? 'Pinned' : 'Pin';
+      });
+    };
+    $$('.col__head', root).forEach(b => b.addEventListener('click', () => { S.focus = +b.dataset.h; sync(); }));
+    $$('.signal', root).forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.s;
+      S.pinned.has(i) ? S.pinned.delete(i) : S.pinned.add(i);
+      S.focus = H.signals[i][0]; sync();
+    }));
+    sync();
+    return { status: () => `Pinned ${pad(S.pinned.size)}` };
   },
 };
 
 /* =========================================================
-   F — CENTRAL STATE CONTROLLER
+   E — TRANSITION ENGINE
+   One generic move between any two layers, in either direction.
+   forward: current lifts up and fades, next rises with depth.
+   back:    exact reverse.
+   ========================================================= */
+const Motion = {
+  async move(fromEl, toEl, dir) {
+    const M = CONFIG.motion, reduce = reducedMotion();
+    const t = dir === 'forward' ? M.forward : M.back;
+    const [outTo, inFrom] = dir === 'forward' ? [M.lift, M.rise] : [M.rise, M.lift];
+
+    toEl.classList.add('is-active');
+    toEl.inert = false; fromEl.inert = true;
+    fromEl.style.zIndex = 1; toEl.style.zIndex = 2;
+
+    const opts = (duration, delay = 0) => ({ duration, delay, easing: M.ease, fill: 'both' });
+    const anims = reduce ? [
+      fromEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: M.reduced, fill: 'both' }),
+      toEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: M.reduced, fill: 'both' }),
+    ] : [
+      fromEl.animate([{ transform: 'none', opacity: 1 }, { transform: outTo, opacity: 0 }], opts(t.out)),
+      toEl.animate([{ transform: inFrom, opacity: 0 }, { transform: 'none', opacity: 1 }], opts(t.in, t.inDelay)),
+      ...(dir === 'forward' ? Motion.stagger(toEl, t) : []),
+    ];
+    await Promise.allSettled(anims.map(a => a.finished));
+    fromEl.classList.remove('is-active');
+    anims.forEach(a => a.cancel());
+    fromEl.style.zIndex = toEl.style.zIndex = '';
+  },
+  stagger(el, t) {
+    return $$('[data-rise]', el).map((n, i) => n.animate(
+      [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 900, delay: t.inDelay + 180 + i * t.stagger, easing: CONFIG.motion.ease, fill: 'both' }));
+  },
+};
+
+/* =========================================================
+   F — CENTRAL CONTROLLER (routing, state, focus, history)
    ========================================================= */
 const Controller = (() => {
-  const headline = $('#headline');
-  const stateNo = $('#state-no');
-  const byId = Object.fromEntries(CONFIG.modes.map(m => [m.id, m]));
-  let swapToken = 0;
+  const scene = $('#scene'), arrival = $('#layer-arrival');
+  const stateNo = $('#state-no'), backBtn = $('#back');
+  const byId = Object.fromEntries(CONFIG.intents.map(i => [i.id, i]));
+  const layers = { null: arrival };
+  const modules = {};
 
-  const selector = new Segmented($('#selector'),
-    CONFIG.modes.map(m => ({ value: m.id, label: m.label, domId: 'opt-' + m.id })),
-    { label: 'Intent', onSelect: id => setMode(id === Store.mode ? null : id) });
-
-  CONFIG.modes.forEach(m => Views[m.id]($('#view-' + m.id), m));
-
-  function swapHeadline(text) {
-    if (headline.textContent === text) return;
-    const token = ++swapToken;
-    headline.getAnimations().forEach(a => a.cancel());
-    if (reducedMotion()) { headline.textContent = text; return; }
-    headline.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }],
-      { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
-      if (token !== swapToken) return;
-      headline.textContent = text;
-      headline.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 520, easing: 'cubic-bezier(.22,.8,.12,1)', fill: 'forwards' });
-    };
-  }
-
-  function setMode(id) {
-    const mode = id ? byId[id] : null;
-    if ((mode ? mode.id : null) === Store.mode) return;
-    Store.mode = mode ? mode.id : null;
-
-    document.body.classList.toggle('is-mode', !!mode);
-    document.body.dataset.mode = Store.mode || 'arrival';
-    swapHeadline(mode ? mode.headline : CONFIG.arrival.headline);
-    stateNo.textContent = mode ? mode.state : CONFIG.arrival.state;
-    selector.set(Store.mode);
-    CONFIG.modes.forEach(m => $('#view-' + m.id).classList.toggle('is-active', m.id === Store.mode));
-    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
-  }
-
-  document.addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'Escape') { setMode(null); return; }
-    const m = CONFIG.modes.find(x => x.key === e.key);
-    if (m) setMode(m.id);
+  // Build destination layers from config.
+  CONFIG.intents.forEach(intent => {
+    const el = document.createElement('section');
+    el.className = 'layer dest';
+    el.id = 'layer-' + intent.id;
+    el.inert = true;
+    el.setAttribute('aria-labelledby', 'title-' + intent.id);
+    el.innerHTML = `
+      <div class="dest__inner">
+        <p class="dest__index caps mute" data-rise>${intent.state} — ${intent.label}</p>
+        <h2 class="dest__title" id="title-${intent.id}" tabindex="-1" data-rise>${intent.title}</h2>
+        <p class="dest__sub" data-rise>${intent.sub}</p>
+        <div class="module" data-rise>
+          <div class="meta caps"><span>${intent.moduleName} <span class="tag mute">Provisional</span></span><span class="mute" data-status></span></div>
+          <div data-module></div>
+        </div>
+      </div>`;
+    scene.appendChild(el);
+    layers[intent.id] = el;
+    modules[intent.id] = Modules[intent.module]($('[data-module]', el));
+    const status = $('[data-status]', el);
+    const refresh = () => { status.textContent = modules[intent.id].status(); };
+    el.addEventListener('input', refresh); el.addEventListener('click', refresh); refresh();
   });
 
-  selector.set(null);
-  return { setMode, get mode() { return Store.mode; } };
+  const selector = new Segmented($('#selector'),
+    CONFIG.intents.map(i => ({ value: i.id, label: i.label })),
+    { label: 'What matters to you?', onSelect: id => open(id) });
+
+  /* Queue: always land on the latest request, never interrupt a move mid-flight. */
+  let busy = false, pending;
+  async function go(target) {
+    pending = target;
+    if (busy) return;
+    busy = true;
+    while (pending !== undefined) {
+      const next = pending; pending = undefined;
+      if (next === Store.route) continue;
+      const from = layers[Store.route], to = layers[next];
+      const dir = next === null ? 'back' : 'forward';
+      Store.route = next;
+      if (next) Store.lastIntent = next;
+      reflect();
+      await Motion.move(from, to, dir);
+      settleFocus();
+    }
+    busy = false;
+  }
+
+  function reflect() {
+    const intent = byId[Store.route];
+    document.body.classList.toggle('in-dest', !!intent);
+    document.body.dataset.route = Store.route || 'arrival';
+    stateNo.textContent = intent ? intent.state : CONFIG.arrival.state;
+    backBtn.tabIndex = intent ? 0 : -1;
+    selector.set(Store.lastIntent);
+    document.title = intent ? `BLANKO® — ${intent.label}` : 'BLANKO® — Experiment 001';
+  }
+
+  function settleFocus() {
+    if (Store.route) $('#title-' + Store.route).focus({ preventScroll: true });
+    else selector.option(Store.lastIntent)?.focus({ preventScroll: true });
+  }
+
+  /* Public intents — routed through history so system back gestures work too. */
+  function open(id) {
+    if (!byId[id] || busy && pending === id) return;
+    selector.set(id);                                    // immediate tactile feedback
+    // From arrival: push (so Back returns there). Between destinations: replace (Back still means arrival).
+    const inDest = Store.route || (pending !== undefined && pending !== null);
+    history[inDest ? 'replaceState' : 'pushState']({ route: id }, '', '#' + id);
+    setTimeout(() => go(id), Store.route ? 0 : CONFIG.motion.commitDelay);
+  }
+  function back() {
+    if (!Store.route && pending === undefined) return;
+    if (history.state && history.state.route) history.back();
+    else { history.replaceState(null, '', location.pathname); go(null); }
+  }
+
+  window.addEventListener('popstate', e => go(e.state && byId[e.state.route] ? e.state.route : null));
+  backBtn.addEventListener('click', back);
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') return back();
+    if (e.target.closest('input')) return;
+    const intent = CONFIG.intents.find(i => i.key === e.key);
+    if (intent && intent.id !== Store.route) open(intent.id);
+  });
+
+  // Entry: deep link or arrival.
+  arrival.inert = false;
+  const initial = location.hash.slice(1);
+  if (byId[initial]) {
+    history.replaceState(null, '', location.pathname);
+    history.pushState({ route: initial }, '', '#' + initial);
+    go(initial);
+  } else {
+    reflect();
+    if (!reducedMotion()) Motion.stagger(arrival, { inDelay: 0, stagger: 90 });
+  }
+
+  return { open, back, get route() { return Store.route; } };
 })();
 </script>
 </body>
