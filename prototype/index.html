@@ -6,13 +6,16 @@
 <title>BLANKO® — Experiment 001</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
    01 — DESIGN TOKENS
    ========================================================= */
 :root {
   --bg: #F5F5F2;
+  --arrival-bg: #FCFCFC;      /* arrival surface */
+  --arrival-ink: #D6D6D6;     /* arrival headline */
+  --arrival-sub: #999999;     /* arrival subheading */
   --ink: #111111;
   --ink-2: #6F6F6A;
   --line: #D8D8D2;
@@ -24,7 +27,7 @@
   --bar: 64px;
   --max: 1200px;
 
-  --h-arrival: clamp(52px, 10.5vw, 168px);
+  --h-arrival: clamp(54px, 10.2vw, 176px);
   --h-dest: clamp(40px, 5.4vw, 88px);
   --track-xl: -0.055em;
   --track-l: -0.035em;
@@ -105,19 +108,29 @@ body:not(.in-dest) .back { visibility: hidden; transition-property: width, margi
   padding: var(--bar) var(--pad);
   text-align: center;
 }
+.arrival {
+  --bg: var(--arrival-bg);              /* scopes the near-white surface to arrival, incl. the pill */
+}
 .arrival__title {
   font-size: var(--h-arrival);
-  line-height: .92;
-  letter-spacing: var(--track-xl);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -0.06em;
+  color: var(--arrival-ink);
 }
 .arrival__title span { display: block; }
 .arrival__sub {
-  margin-top: clamp(20px, 3vw, 36px);
-  font-size: clamp(16px, 1.6vw, 21px);
-  letter-spacing: -0.015em;
-  color: var(--ink-2);
+  margin-top: clamp(28px, 3.6vw, 52px);
+  font-size: clamp(16px, 1.45vw, 21px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--arrival-sub);
 }
-.arrival .seg { margin-top: clamp(28px, 3.6vw, 44px); }
+.arrival .seg { margin-top: clamp(36px, 4.4vw, 64px); }
+.arrival .seg__opt { padding: 14px 28px; font-size: 16px; }
+/* Frame bars take the surface colour of the current screen. */
+body:not(.in-dest) .frame { background: var(--arrival-bg); }
+.frame { transition: background-color .9s var(--ease); }
 
 /* ---------- Segmented pill ---------- */
 .seg {
@@ -288,7 +301,7 @@ body:not(.in-dest) .back { visibility: hidden; transition-property: width, margi
 @media (max-width: 640px) {
   :root { --bar: 52px; }
   .frame { font-size: 11px; }
-  .seg__opt { padding: 11px 11px; font-size: 13px; }
+  .seg__opt, .arrival .seg__opt { padding: 12px 11px; font-size: 13px; }
   .seg--s .seg__opt { padding: 8px 12px; font-size: 13px; }
   .board { grid-template-columns: 1fr; }
   .col:not(.is-focus) .signals { display: none; }
