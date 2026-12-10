@@ -845,12 +845,17 @@ const Controller = (() => {
   /* ---------- Field Notes: the original experience in its own document ---------- */
   const Notes = (() => {
     let frame = null, win = null, ready = false;
-    const send = type => win && win.postMessage({ source: 'blanko-site', type }, location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin);
+    const send = type => win && win.postMessage({ source: 'blanko-site', type }, /^https?:$/.test(location.protocol) ? location.origin : '*');
     function load() {
       if (frame) return;
       frame = document.createElement('iframe');
       frame.title = 'BLANKO Field Notes';
-      frame.src = 'field-notes.html';
+      const embedded = document.getElementById('field-notes-doc');   // present in the standalone build
+      if (embedded) {
+        const bin = atob(embedded.textContent.trim()), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        frame.srcdoc = new TextDecoder().decode(bytes);
+      } else frame.src = 'field-notes.html';
       frame.addEventListener('load', () => { win = frame.contentWindow; if (Store.route !== NOTES) send('pause'); });
       notesLayer.appendChild(frame);
     }

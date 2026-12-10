@@ -22,7 +22,7 @@
    ========================================================= */
 (function () {
   if (window.parent === window) return;
-  var target = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin;
+  var target = /^https?:$/.test(location.protocol) ? location.origin : '*';   // embedded/file copies: '*' (the site checks the sender window)
   function post(type, extra) {
     var m = { source: 'blanko-notes', type: type };
     if (extra) for (var k in extra) m[k] = extra[k];
