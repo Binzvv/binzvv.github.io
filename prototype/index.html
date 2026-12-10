@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BLANKO® — Experiment 001</title>
+<title>BLANKO®</title>
+<meta name="description" content="BLANKO® — Culture × Behaviour × Technology.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -12,15 +13,16 @@
    01 — DESIGN TOKENS
    ========================================================= */
 :root {
-  --bg: #F5F5F2;
-  --arrival-bg: #FCFCFC;      /* arrival surface */
+  --bg: #FCFCFC;              /* one surface, everywhere */
+  --arrival-bg: var(--bg);
   --arrival-ink: #D6D6D6;     /* arrival headline */
   --arrival-sub: #999999;     /* arrival subheading */
   --ink: #111111;
-  --ink-2: #6F6F6A;
-  --line: #D8D8D2;
-  --tile: #EAEAE5;
-  --wash: rgba(17, 17, 17, .07);
+  --ink-2: #7A7A7A;
+  --line: #E4E4E4;
+  --tile: #F2F2F2;
+  --tile-hover: #EAEAEA;
+  --wash: rgba(17, 17, 17, .05);
 
   --pill: 999px;
   --pad: clamp(16px, 3vw, 32px);
@@ -28,7 +30,7 @@
   --max: 1200px;
 
   --h-arrival: clamp(54px, 10.2vw, 176px);
-  --h-dest: clamp(40px, 5.4vw, 88px);
+  --h-dest: clamp(44px, 6.4vw, 104px);
   --track-xl: -0.055em;
   --track-l: -0.035em;
   --track-s: 0.04em;
@@ -176,19 +178,23 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
 .dest__index { margin-bottom: clamp(20px, 3vw, 32px); }
 .dest__title {
   font-size: var(--h-dest);
-  line-height: .95;
-  letter-spacing: var(--track-xl);
-  max-width: 17ch;
+  font-weight: 400;
+  line-height: .92;
+  letter-spacing: -0.06em;
+  max-width: 16ch;
   text-wrap: balance;
 }
-.dest__sub {
-  margin-top: 20px;
-  font-size: clamp(17px, 1.7vw, 22px);
-  letter-spacing: -0.015em;
-  color: var(--ink-2);
-  max-width: 34ch;
+.dest__title span { display: block; }
+.dest__statement {
+  margin-top: clamp(28px, 3.4vw, 48px);
+  font-size: clamp(20px, 2.1vw, 30px);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  max-width: 30ch;
 }
-.module { margin-top: clamp(40px, 6vh, 72px); }
+.dest__explore { margin-top: 20px; }
+.module { margin-top: clamp(56px, 9vh, 104px); }
 .meta {
   display: flex; justify-content: space-between; gap: 16px;
   padding-bottom: 14px; margin-bottom: 28px;
@@ -208,26 +214,18 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
 .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
 /* =========================================================
-   04 — MODULE: Business / Decision lens (split instrument)
+   04 — MODULE: Systems / Variations (same beliefs, new decisions)
    ========================================================= */
-.lens { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
-.criteria { display: grid; gap: 28px; }
-.criterion__row { display: flex; justify-content: space-between; margin-bottom: 12px; }
-.range { width: 100%; appearance: none; -webkit-appearance: none; background: none; height: 24px; cursor: pointer; }
-.range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(var(--ink), var(--ink)) 0 / var(--fill, 50%) 100% no-repeat, var(--line); }
-.range::-moz-range-track { height: 2px; background: var(--line); }
-.range::-moz-range-progress { height: 2px; background: var(--ink); }
-.range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; background: var(--ink); border: 0; }
-.range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--ink); border: 0; }
-.readout { border-top: 1px solid var(--line); padding-top: 20px; }
-.readout__score { font-size: clamp(96px, 14vw, 200px); line-height: .8; letter-spacing: var(--track-xl); }
-.readout__verdict { font-size: clamp(28px, 3vw, 40px); letter-spacing: var(--track-l); margin-top: 20px; }
-.meter { height: 2px; background: var(--line); margin-top: 28px; position: relative; }
-.meter span { position: absolute; inset: 0 auto 0 0; background: var(--ink); transition: width .6s var(--ease); }
-.meter__ticks { display: flex; justify-content: space-between; margin-top: 10px; }
+.variations { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
+.stage-frame { display: grid; place-items: center; min-height: clamp(320px, 52vh, 560px); background: var(--tile); padding: clamp(16px, 3vw, 40px); }
+.comp { display: block; max-width: 100%; max-height: clamp(300px, 48vh, 520px); width: auto; height: auto; background: var(--bg); transition: aspect-ratio .6s var(--ease); }
+.comp text { font-family: Inter, sans-serif; font-weight: 400; }
+.beliefs { list-style: none; border-top: 1px solid var(--line); margin-bottom: 32px; }
+.beliefs li { display: grid; grid-template-columns: 40px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 17px; letter-spacing: -0.015em; }
+.variations__controls { display: grid; gap: 16px; justify-items: start; }
 
 /* =========================================================
-   05 — MODULE: Experience / Journey (horizontal band)
+   05 — MODULE: Product / Intent journey (horizontal band)
    ========================================================= */
 .journey { display: flex; gap: 8px; height: clamp(300px, 40vh, 420px); }
 .stage-card {
@@ -239,24 +237,24 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
   overflow: hidden;
   transition: flex-grow .7s var(--ease), background-color .4s var(--ease), color .4s var(--ease);
 }
-.stage-card:hover { background: #E1E1DB; }
+.stage-card:hover { background: var(--tile-hover); }
 .stage-card.is-open { flex-grow: 3.2; background: var(--ink); color: var(--bg); cursor: default; }
 .stage-card__name { font-size: clamp(20px, 2vw, 28px); letter-spacing: var(--track-l); white-space: nowrap; }
 .stage-card__detail { opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .5s var(--ease); display: grid; gap: 0; }
 .stage-card.is-open .stage-card__detail { opacity: 1; transform: none; transition-delay: .25s; }
-.stage-card__detail div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(245,245,242,.2); font-size: 14px; white-space: nowrap; }
+.stage-card__detail div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(252,252,252,.2); font-size: 14px; white-space: nowrap; }
 .stage-card__detail dt { opacity: .55; }
 .journey__nav { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
 .journey__nav div { display: flex; gap: 8px; }
 
 /* =========================================================
-   06 — MODULE: Creativity / Intersections (central diagram)
+   06 — MODULE: Brand / Intersections (central diagram)
    ========================================================= */
 .venn-wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
 .venn { width: 100%; max-width: 560px; justify-self: center; overflow: visible; }
 .venn circle { fill: var(--ink); fill-opacity: 0; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 6; transition: fill-opacity .6s var(--ease), stroke .4s; }
 .venn circle.on { fill-opacity: .09; stroke: var(--ink); stroke-dasharray: none; }
-.venn text { font: 500 13px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; fill: var(--ink-2); transition: fill .4s; }
+.venn text { font: 500 12px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; fill: var(--ink-2); transition: fill .4s; }
 .venn text.on { fill: var(--ink); }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
 .combo__label { font-size: clamp(28px, 2.8vw, 40px); letter-spacing: var(--track-l); line-height: 1; }
@@ -289,7 +287,7 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
    08 — RESPONSIVE
    ========================================================= */
 @media (max-width: 900px) {
-  .lens, .venn-wrap { grid-template-columns: 1fr; }
+  .variations, .venn-wrap { grid-template-columns: 1fr; }
   .journey { flex-direction: column; height: auto; }
   .stage-card { flex: none; min-height: 64px; transition: background-color .4s var(--ease), color .4s var(--ease); }
   .stage-card .stage-card__detail { display: none; }
@@ -300,7 +298,7 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
 }
 @media (max-width: 640px) {
   :root { --bar: 52px; }
-  .frame { font-size: 11px; }
+  .frame { font-size: 10px; letter-spacing: .02em; }
   .seg__opt, .arrival .seg__opt { padding: 12px 11px; font-size: 13px; }
   .seg--s .seg__opt { padding: 8px 12px; font-size: 13px; }
   .board { grid-template-columns: 1fr; }
@@ -324,11 +322,11 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
     </button>
     <span>BLANKO<sup>®</sup></span>
   </span>
-  <span>Experiment 001</span>
+  <span>Culture × Behaviour × Technology</span>
 </header>
 
 <div class="scene" id="scene">
-  <section class="layer arrival is-active" id="layer-arrival" aria-label="Choose an intent">
+  <section class="layer arrival is-active" id="layer-arrival" aria-label="What matters to you?">
     <h1 class="arrival__title" data-rise><span>Your time.</span><span>Your choice.</span></h1>
     <p class="arrival__sub" data-rise>What matters to you?</p>
     <div id="selector" data-rise></div>
@@ -337,32 +335,41 @@ body:not(.in-dest) .frame { background: var(--arrival-bg); }
 </div>
 
 <footer class="frame frame--bottom caps">
-  <span>Behavioural Interface Lab</span>
-  <span>State / <span class="state-no" id="state-no">00</span></span>
+  <span id="where"></span>
+  <span><span class="state-no" id="state-no">00</span> / <span id="state-total">04</span></span>
 </footer>
 
 <script>
 /* =========================================================
    A — BEHAVIOURAL CONFIGURATION
    Intents, their routes and which module they load.
-   Module content is provisional by design.
+   Modules are working experiments; content is structural only.
    ========================================================= */
 const CONFIG = {
   arrival: { state: '00' },
   intents: [
-    { id: 'business',   label: 'Business',   key: '1', state: '01', module: 'decision',
-      title: 'Better decisions. Less friction.', sub: 'How design creates value for the business.',
-      moduleName: 'Decision lens' },
-    { id: 'experience', label: 'Experience', key: '2', state: '02', module: 'journey',
-      title: 'Built around people.', sub: 'How human behaviour shapes better experiences.',
-      moduleName: 'Journey' },
-    { id: 'creativity', label: 'Creativity', key: '3', state: '03', module: 'intersections',
-      title: 'Ideas that become worlds.', sub: 'Connecting culture, brand and technology.',
+    { id: 'brand', label: 'Brand', key: '1', state: '01', module: 'intersections',
+      title: ['Easy to use.', 'Difficult to forget.'],
+      statement: 'Campaigns are doors. Product is experience. Brand is memory.',
+      explore: 'Explore culture, identity and world-building.',
       moduleName: 'Intersections' },
-    { id: 'future',     label: 'Future',     key: '4', state: '04', module: 'horizon',
-      title: 'What comes next?', sub: 'Exploring possibilities before they become conventions.',
+    { id: 'product', label: 'Product', key: '2', state: '02', module: 'journey',
+      title: ['Start with people.', 'Not interfaces.'],
+      statement: 'Stop telling me your story. Give me a reason to make you part of mine.',
+      explore: 'Explore human behaviour, intent and experience.',
+      moduleName: 'Intent' },
+    { id: 'systems', label: 'Systems', key: '3', state: '03', module: 'variations',
+      title: ['Consistency isn\u2019t repetition.'],
+      statement: 'It\u2019s making different decisions from the same set of beliefs.',
+      explore: 'Explore principles, coherence and adaptability.',
+      moduleName: 'Same beliefs' },
+    { id: 'future', label: 'Future', key: '4', state: '04', module: 'horizon',
+      title: ['The future doesn\u2019t come with instructions.'],
+      statement: 'Everyone is building worlds. Which ones will we want to live in?',
+      explore: 'Explore AI, emerging technology and working experiments.',
       moduleName: 'Horizon' },
   ],
+  moduleTag: 'In progress',
   motion: {
     ease: 'cubic-bezier(.32,.72,0,1)',
     commitDelay: 240,                         // let the pill settle before the scene moves
@@ -374,22 +381,29 @@ const CONFIG = {
   },
 };
 
-/* Provisional module data — placeholders until functionality is defined. */
+/* Module data. Structure only: no projects, outcomes or methods are implied. */
 const MODULE_DATA = {
-  decision: {
-    criteria: [
-      { id: 'impact', label: 'Impact', invert: false, weight: .5 },
-      { id: 'effort', label: 'Effort', invert: true,  weight: .3 },
-      { id: 'risk',   label: 'Risk',   invert: true,  weight: .2 },
-    ],
-    verdicts: [[65, 'Pursue'], [45, 'Consider'], [0, 'Defer']],
+  journey: {
+    stages: ['Arrive', 'Orient', 'Act', 'Reflect', 'Return'],
+    fields: ['Intent', 'Behaviour', 'Experience'],
   },
-  journey: { stages: ['Arrive', 'Orient', 'Act', 'Reflect', 'Return'] },
-  intersections: { domains: [
-    { id: 'culture', label: 'Culture', cx: 150, cy: 130 },
-    { id: 'brand', label: 'Brand', cx: 250, cy: 130 },
-    { id: 'technology', label: 'Technology', cx: 200, cy: 215 },
-  ] },
+  intersections: {
+    domains: [
+      { id: 'culture',  label: 'Culture',  cx: 150, cy: 130, lx: 62,  ly: 60,  anchor: 'start' },
+      { id: 'identity', label: 'Identity', cx: 250, cy: 130, lx: 338, ly: 60,  anchor: 'end' },
+      { id: 'world',    label: 'World',    cx: 200, cy: 215, lx: 200, ly: 326, anchor: 'middle' },
+    ],
+    kinds: ['Nothing selected', 'Single domain', 'Intersection', 'Convergence'],
+  },
+  variations: {
+    beliefs: ['One typeface.', 'Two colours.', 'One grid.'],
+    formats: [
+      { id: 'square',    label: 'Square',    w: 600, h: 600 },
+      { id: 'portrait',  label: 'Portrait',  w: 480, h: 600 },
+      { id: 'landscape', label: 'Landscape', w: 800, h: 450 },
+    ],
+    word: 'BLANKO',
+  },
   horizon: {
     horizons: ['Now', 'Next', 'Later', 'Beyond'],
     signals: [[0, 'Signal 01'], [0, 'Signal 02'], [1, 'Signal 03'], [1, 'Signal 04'], [1, 'Signal 05'],
@@ -403,9 +417,9 @@ const MODULE_DATA = {
 const Store = {
   route: null,          // null = arrival, otherwise an intent id
   lastIntent: null,
-  decision:      { impact: 70, effort: 40, risk: 30 },
   journey:       { open: 0 },
-  intersections: { active: new Set(['culture', 'brand']) },
+  intersections: { active: new Set(['culture', 'identity']) },
+  variations:    { format: 'square', decision: 1 },
   horizon:       { focus: 1, pinned: new Set() },
 };
 
@@ -464,39 +478,70 @@ class Segmented {
    ========================================================= */
 const Modules = {
 
-  decision(root) {
-    const D = MODULE_DATA.decision, S = Store.decision;
+  variations(root) {
+    const V = MODULE_DATA.variations, S = Store.variations;
     root.innerHTML = `
-      <div class="lens">
-        <div class="criteria">${D.criteria.map(c => `
-          <label class="criterion">
-            <span class="criterion__row"><span>${c.label}</span><span class="mute" data-val="${c.id}"></span></span>
-            <input class="range" type="range" min="0" max="100" step="1" data-id="${c.id}" value="${S[c.id]}">
-          </label>`).join('')}
-        </div>
-        <div class="readout" aria-live="polite">
-          <p class="caps mute">Priority</p>
-          <div class="readout__score" data-score></div>
-          <p class="readout__verdict" data-verdict></p>
-          <div class="meter"><span data-meter></span></div>
-          <div class="meter__ticks caps mute"><span>Defer</span><span>Consider</span><span>Pursue</span></div>
+      <div class="variations">
+        <div class="stage-frame"><svg class="comp" role="img" aria-label="Composition"></svg></div>
+        <div>
+          <p class="caps mute" style="margin-bottom:14px">Beliefs — fixed</p>
+          <ol class="beliefs">${V.beliefs.map((b, i) => `<li><span class="caps mute">${pad(i + 1)}</span><span>${b}</span></li>`).join('')}</ol>
+          <div class="variations__controls">
+            <p class="caps mute">Context</p>
+            <div data-seg></div>
+            <button class="btn" data-decide>Make a new decision</button>
+          </div>
         </div>
       </div>`;
-    const score = () => Math.round(D.criteria.reduce((t, c) =>
-      t + (c.invert ? 100 - S[c.id] : S[c.id]) * c.weight, 0));
-    const sync = () => {
-      $$('.range', root).forEach(r => {
-        r.style.setProperty('--fill', r.value + '%');
-        $(`[data-val="${r.dataset.id}"]`, root).textContent = pad(+r.value);
-      });
-      const s = score();
-      $('[data-score]', root).textContent = pad(s);
-      $('[data-verdict]', root).textContent = D.verdicts.find(([min]) => s >= min)[1];
-      $('[data-meter]', root).style.width = s + '%';
+    const svgEl = $('.comp', root);
+    const seg = new Segmented($('[data-seg]', root), V.formats.map(f => ({ value: f.id, label: f.label })),
+      { label: 'Context', size: 's', onSelect: v => { S.format = v; draw(true); } });
+
+    // Deterministic: the same decision number always yields the same choices.
+    const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+    const compose = (decision, W, H) => {
+      const r = rng(decision * 9973), cols = 6, rows = 6;
+      const m = Math.min(W, H) * .07, cw = (W - 2 * m) / cols, rh = (H - 2 * m) / rows;
+      const X = c => m + c * cw, Y = k => m + k * rh, pick = a => a[Math.floor(r() * a.length)];
+      const ink = '#111111', bg = '#FCFCFC', out = [];
+      for (let c = 0; c <= cols; c++) out.push(`<line x1="${X(c)}" y1="${m}" x2="${X(c)}" y2="${H - m}" stroke="#EEEEEE"/>`);
+      for (let k = 0; k <= rows; k++) out.push(`<line x1="${m}" y1="${Y(k)}" x2="${W - m}" y2="${Y(k)}" stroke="#EEEEEE"/>`);
+      const span = 2 + Math.floor(r() * 3), c0 = Math.floor(r() * (cols - span + 1)), k0 = Math.floor(r() * (rows - span + 1));
+      const shape = pick(['circle', 'rect', 'half']);
+      const sx = X(c0), sy = Y(k0), sw = span * cw, sh = span * rh, rad = Math.min(sw, sh) / 2;
+      if (shape === 'circle') out.push(`<circle cx="${sx + sw / 2}" cy="${sy + sh / 2}" r="${rad}" fill="${ink}"/>`);
+      if (shape === 'rect') out.push(`<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="${ink}"/>`);
+      if (shape === 'half') out.push(`<path d="M${sx} ${sy + sh / 2 + rad / 2} a${sw / 2} ${rad} 0 0 1 ${sw} 0 Z" fill="${ink}"/>`);
+      const rule = Math.floor(r() * (rows - 1)) + 1, a = Math.floor(r() * 3), b = a + 2 + Math.floor(r() * (cols - a - 1));
+      out.push(`<line x1="${X(a)}" y1="${Y(rule)}" x2="${X(Math.min(b, cols))}" y2="${Y(rule)}" stroke="${ink}" stroke-width="2"/>`);
+      out.push(`<circle cx="${X(1 + Math.floor(r() * (cols - 1)))}" cy="${Y(1 + Math.floor(r() * (rows - 1)))}" r="${Math.min(cw, rh) * .12}" fill="${ink}"/>`);
+      const size = rh * (.7 + r() * .5), row = Math.floor(r() * rows);
+      out.push(`<text x="${m}" y="${Y(row) + size * .82}" font-size="${size}" letter-spacing="${-size * .06}" fill="${bg}" style="mix-blend-mode:difference">${V.word}</text>`);
+      out.push(`<text x="${W - m}" y="${m - 10}" font-size="11" text-anchor="end" fill="#999999">${pad(decision)}</text>`);
+      return out.join('');
     };
-    $$('.range', root).forEach(r => r.addEventListener('input', () => { S[r.dataset.id] = +r.value; sync(); }));
-    sync();
-    return { status: () => `Score ${pad(score())}` };
+
+    const draw = animate => {
+      const f = V.formats.find(x => x.id === S.format);
+      seg.set(S.format);
+      const paint = () => {
+        svgEl.setAttribute('viewBox', `0 0 ${f.w} ${f.h}`);
+        svgEl.setAttribute('width', f.w); svgEl.setAttribute('height', f.h);
+        svgEl.innerHTML = compose(S.decision, f.w, f.h);
+      };
+      if (!animate || reducedMotion()) return paint();
+      svgEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).onfinish = () => {
+        paint();
+        svgEl.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }],
+          { duration: 520, easing: CONFIG.motion.ease, fill: 'forwards' });
+      };
+    };
+    $('[data-decide]', root).addEventListener('click', () => { S.decision++; draw(true); });
+    draw(false);
+    return { status: () => `Decision ${pad(S.decision)}` };
   },
 
   journey(root) {
@@ -507,10 +552,8 @@ const Modules = {
           <span class="stage-card__top"><span class="caps">${pad(i + 1)}</span></span>
           <span>
             <span class="stage-card__name">${s}</span>
-            <dl class="stage-card__detail" style="margin-top:20px">
-              <div><dt>Need</dt><dd>Placeholder</dd></div>
-              <div><dt>Behaviour</dt><dd>Placeholder</dd></div>
-              <div><dt>Signal</dt><dd>Placeholder</dd></div>
+            <dl class="stage-card__detail" style="margin-top:20px">${MODULE_DATA.journey.fields.map(f =>
+              `<div><dt>${f}</dt><dd>—</dd></div>`).join('')}
             </dl>
           </span>
         </button>`).join('')}
@@ -544,9 +587,7 @@ const Modules = {
       <div class="venn-wrap">
         <svg class="venn" viewBox="0 0 400 330" role="img" aria-label="Intersection diagram">
           ${doms.map(d => `<circle data-id="${d.id}" cx="${d.cx}" cy="${d.cy}" r="92"/>`).join('')}
-          <text data-id="culture" x="62" y="60">Culture</text>
-          <text data-id="brand" x="282" y="60">Brand</text>
-          <text data-id="technology" x="200" y="326" text-anchor="middle">Technology</text>
+          ${doms.map(d => `<text data-id="${d.id}" x="${d.lx}" y="${d.ly}" text-anchor="${d.anchor}">${d.label}</text>`).join('')}
         </svg>
         <div>
           <div class="toggles">${doms.map(d =>
@@ -556,7 +597,7 @@ const Modules = {
           <p class="combo__kind caps mute" data-kind></p>
         </div>
       </div>`;
-    const kinds = ['Nothing selected', 'Single domain', 'Intersection', 'Convergence'];
+    const kinds = MODULE_DATA.intersections.kinds;
     const sync = () => {
       $$('[data-id]', root).forEach(el => {
         const on = S.active.has(el.dataset.id);
@@ -653,7 +694,8 @@ const Motion = {
    ========================================================= */
 const Controller = (() => {
   const scene = $('#scene'), arrival = $('#layer-arrival');
-  const stateNo = $('#state-no'), backBtn = $('#back');
+  const stateNo = $('#state-no'), where = $('#where'), backBtn = $('#back');
+  $('#state-total').textContent = pad(CONFIG.intents.length);
   const byId = Object.fromEntries(CONFIG.intents.map(i => [i.id, i]));
   const layers = { null: arrival };
   const modules = {};
@@ -668,10 +710,11 @@ const Controller = (() => {
     el.innerHTML = `
       <div class="dest__inner">
         <p class="dest__index caps mute" data-rise>${intent.state} — ${intent.label}</p>
-        <h2 class="dest__title" id="title-${intent.id}" tabindex="-1" data-rise>${intent.title}</h2>
-        <p class="dest__sub" data-rise>${intent.sub}</p>
+        <h2 class="dest__title" id="title-${intent.id}" tabindex="-1" data-rise>${intent.title.map(l => `<span>${l}</span>`).join('')}</h2>
+        <p class="dest__statement" data-rise>${intent.statement}</p>
+        <p class="dest__explore caps mute" data-rise>${intent.explore}</p>
         <div class="module" data-rise>
-          <div class="meta caps"><span>${intent.moduleName} <span class="tag mute">Provisional</span></span><span class="mute" data-status></span></div>
+          <div class="meta caps"><span>${intent.moduleName} <span class="tag mute">${CONFIG.moduleTag}</span></span><span class="mute" data-status></span></div>
           <div data-module></div>
         </div>
       </div>`;
@@ -712,9 +755,10 @@ const Controller = (() => {
     document.body.classList.toggle('in-dest', !!intent);
     document.body.dataset.route = Store.route || 'arrival';
     stateNo.textContent = intent ? intent.state : CONFIG.arrival.state;
+    where.textContent = intent ? intent.label : '';
     backBtn.tabIndex = intent ? 0 : -1;
     selector.set(Store.lastIntent);
-    document.title = intent ? `BLANKO® — ${intent.label}` : 'BLANKO® — Experiment 001';
+    document.title = intent ? `BLANKO® — ${intent.label}` : 'BLANKO®';
   }
 
   function settleFocus() {
