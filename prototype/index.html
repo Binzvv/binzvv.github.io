@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BLANKO®</title>
+<meta name="claude:search" content="The BLANKO website: a quiet near-white arrival screen asking what matters to you, with a black segmented choice of Brand, Product, Systems and Future. A small folded paper in the corner unfolds into a dark, interactive Field Notes sheet whose four points lead to the same destinations. Minimal editorial design in Inter.">
 <meta name="description" content="BLANKO® — Culture × Behaviour × Technology.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -845,7 +846,7 @@ const Controller = (() => {
   /* ---------- Field Notes: the original experience in its own document ---------- */
   const Notes = (() => {
     let frame = null, win = null, ready = false;
-    const send = type => win && win.postMessage({ source: 'blanko-site', type }, /^https?:$/.test(location.protocol) ? location.origin : '*');
+    const send = type => win && win.postMessage({ source: 'blanko-site', type }, /^https?:$/.test(location.protocol) && location.origin !== 'null' ? location.origin : '*');
     function load() {
       if (frame) return;
       frame = document.createElement('iframe');
