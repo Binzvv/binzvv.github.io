@@ -2,497 +2,723 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mode Switch — Interaction Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BLANKO® — Experiment 001</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --ink: #0a0a0a;
-    --mid: #8a8a8a;
-    --line: #e6e6e6;
-    --wash: #f5f5f5;
-    --paper: #ffffff;
-    --r: 999px;
-    --ease: cubic-bezier(.2,.7,.1,1);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: "Inter", system-ui, sans-serif;
-    font-weight: 500;
-    color: var(--ink);
-    background: var(--paper);
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-  }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* =========================================================
+   01 — DESIGN TOKENS (shared by every state)
+   ========================================================= */
+:root {
+  --bg: #F5F5F2;
+  --ink: #111111;
+  --ink-2: #6F6F6A;
+  --line: #D8D8D2;
+  --tile: #EAEAE5;
+  --tile-hover: #E1E1DB;
+  --dot: #BDBDB6;
 
-  /* ---------- Shell ---------- */
-  .shell {
-    min-height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 24px;
-  }
-  .head {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 40px;
-    width: 100%;
-    margin-top: 34vh;
-    transition: margin-top .7s var(--ease), gap .7s var(--ease);
-  }
-  body[data-mode] .head { margin-top: 48px; gap: 28px; }
+  --pill: 999px;
+  --pad: clamp(16px, 3vw, 32px);
+  --bar: 64px;
+  --max: 1200px;
 
-  .mark {
-    font-size: 56px;
-    letter-spacing: -0.045em;
-    line-height: 1;
-    transition: font-size .7s var(--ease);
-    user-select: none;
-  }
-  body[data-mode] .mark { font-size: 22px; }
-  .mark span { color: var(--mid); }
+  --h-arrival: clamp(60px, 15vw, 232px);
+  --h-mode: clamp(36px, 6vw, 88px);
+  --track-xl: -0.055em;
+  --track-l: -0.035em;
+  --track-s: 0.04em;
 
-  /* ---------- Options (the mechanism) ---------- */
-  .options {
-    position: relative;
-    display: flex;
-    gap: 8px;
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-  }
-  .pill {
-    position: relative;
-    z-index: 1;
-    padding: 12px 26px;
-    border-radius: var(--r);
-    font-size: 15px;
-    transition: color .35s var(--ease);
-  }
-  .pill:hover { color: var(--ink); }
-  body[data-mode] .pill { color: var(--mid); }
-  body[data-mode] .pill:hover,
-  .pill[aria-selected="true"] { color: var(--paper) !important; }
-  body[data-mode] .pill:not([aria-selected="true"]):hover { color: var(--ink) !important; }
-  .pill kbd {
-    font: inherit; font-size: 11px; color: var(--mid);
-    position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
-    opacity: 0; transition: opacity .3s; pointer-events: none;
-  }
-  body:not([data-mode]) .options:hover kbd { opacity: 1; }
+  --ease: cubic-bezier(.22, .8, .12, 1);
+  --t-shift: .85s;
+  --t-quick: .35s;
+}
 
-  .slider {
-    position: absolute;
-    top: 6px; bottom: 6px; left: 0;
-    width: 0;
-    border-radius: var(--r);
-    background: var(--ink);
-    opacity: 0;
-    transition: transform .55s var(--ease), width .55s var(--ease), opacity .3s;
-  }
-  body[data-mode] .slider { opacity: 1; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; letter-spacing: inherit; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
+.caps { font-size: 12px; text-transform: uppercase; letter-spacing: var(--track-s); }
+.mute { color: var(--ink-2); }
 
-  .hint {
-    font-size: 13px;
-    color: var(--mid);
-    transition: opacity .4s;
-  }
-  body[data-mode] .hint { opacity: 0; pointer-events: none; height: 0; overflow: hidden; }
+/* =========================================================
+   02 — FRAME (persistent identity)
+   ========================================================= */
+.frame {
+  position: fixed; left: 0; right: 0; z-index: 10;
+  height: var(--bar);
+  padding: 0 var(--pad);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg);
+  pointer-events: none;
+}
+.frame--top { top: 0; }
+.frame--bottom { bottom: 0; }
+.frame sup { font-size: .7em; vertical-align: .45em; margin-left: 1px; }
+.state-no { display: inline-block; min-width: 2ch; }
 
-  /* ---------- Stage ---------- */
-  .stage {
-    width: 100%;
-    max-width: 1040px;
-    margin: 72px auto 96px;
-    position: relative;
-  }
-  .view { display: none; }
-  .view.on { display: block; animation: rise .6s var(--ease) both; }
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(16px); }
-    to   { opacity: 1; transform: none; }
-  }
-  .label {
-    font-size: 12px;
-    color: var(--mid);
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    margin-bottom: 24px;
-  }
+/* =========================================================
+   03 — SHELL: headline + selector + stage
+   ========================================================= */
+.shell {
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 100svh;
+  padding: 0 var(--pad);
+}
+body.is-mode .shell { padding-bottom: calc(var(--bar) + 56px); }
 
-  /* ---------- EXPLORE: open grid, browse by dragging focus ---------- */
-  .explore-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 160px;
-    grid-auto-flow: dense;
-    gap: 12px;
-  }
-  .tile {
-    background: var(--wash);
-    border-radius: 20px;
-    padding: 20px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    text-align: left;
-    transition: background .35s var(--ease), color .35s var(--ease), transform .35s var(--ease);
-  }
-  .tile:nth-child(1) { grid-column: span 2; grid-row: span 2; }
-  .tile:nth-child(4) { grid-row: span 2; }
-  .tile:nth-child(7) { grid-column: span 2; }
-  .tile small { font-size: 12px; color: var(--mid); transition: color .35s; }
-  .tile b { font-weight: 500; font-size: 18px; }
-  .tile:hover, .tile.open { background: var(--ink); color: var(--paper); }
-  .tile:hover small, .tile.open small { color: #bbb; }
-  .explore-grid:hover .tile:not(:hover) { transform: scale(.985); }
+.headline {
+  font-size: var(--h-arrival);
+  line-height: .95;
+  letter-spacing: var(--track-xl);
+  text-align: center;
+  text-wrap: balance;
+  max-width: 100%;
+  /* vertically centre headline + selector on arrival */
+  margin-top: max(calc(var(--bar) + 24px),
+                  calc(50svh - (var(--h-arrival) * .95 + 40px + 54px) / 2));
+  margin-bottom: 40px;
+  transition: margin var(--t-shift) var(--ease), font-size var(--t-shift) var(--ease);
+}
+body.is-mode .headline {
+  font-size: var(--h-mode);
+  margin-top: calc(var(--bar) + 56px);
+  margin-bottom: 32px;
+}
 
-  /* ---------- LEARN: sequential, step through ---------- */
-  .learn {
-    display: grid;
-    grid-template-columns: 240px 1fr;
-    gap: 72px;
-  }
-  .steps { list-style: none; display: flex; flex-direction: column; gap: 4px; }
-  .steps button {
-    width: 100%;
-    display: flex; gap: 16px; align-items: baseline;
-    padding: 14px 0;
-    color: var(--mid);
-    text-align: left;
-    border-bottom: 1px solid var(--line);
-    transition: color .3s;
-  }
-  .steps button i { font-style: normal; font-size: 12px; width: 20px; }
-  .steps button.done { color: var(--ink); }
-  .steps button.current { color: var(--ink); }
-  .steps button.current { padding-left: 8px; }
-  .steps button { transition: color .3s, padding .4s var(--ease); }
-  .lesson h2 { font-weight: 500; font-size: 40px; letter-spacing: -0.035em; line-height: 1.1; margin-bottom: 24px; }
-  .lesson p { color: var(--mid); font-size: 17px; line-height: 1.6; max-width: 520px; margin-bottom: 48px; }
-  .bar { height: 2px; background: var(--line); border-radius: 2px; margin-bottom: 32px; overflow: hidden; }
-  .bar div { height: 100%; background: var(--ink); width: 0; transition: width .5s var(--ease); }
-  .lesson-nav { display: flex; gap: 8px; }
-  .btn {
-    padding: 12px 22px; border-radius: var(--r);
-    border: 1px solid var(--line);
-    transition: background .25s, color .25s, border-color .25s;
-  }
-  .btn:hover { border-color: var(--ink); }
-  .btn.solid { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .btn:disabled { opacity: .3; pointer-events: none; }
+/* ---------- Segmented pill control (selector + Find filters) ---------- */
+.seg {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--ink);
+  border-radius: var(--pill);
+  background: var(--bg);
+}
+.seg__opt {
+  position: relative; z-index: 1;
+  padding: 12px 24px;
+  border-radius: var(--pill);
+  font-size: 15px;
+  white-space: nowrap;
+  transition: color var(--t-quick) var(--ease), background-color var(--t-quick);
+}
+.seg__opt:not([aria-selected="true"]):not([aria-pressed="true"]):hover { background: var(--tile); }
+.seg__opt[aria-selected="true"], .seg__opt[aria-pressed="true"] { color: var(--bg); }
+.seg__ind {
+  position: absolute; top: 4px; bottom: 4px; left: 0; width: 0;
+  border-radius: var(--pill);
+  background: var(--ink);
+  opacity: 0;
+  transition: transform .55s var(--ease), width .55s var(--ease), opacity .25s;
+}
+.seg.has-value .seg__ind { opacity: 1; }
+.seg.no-anim .seg__ind { transition: opacity .25s; }
+.seg--s .seg__opt { padding: 9px 18px; font-size: 14px; }
 
-  /* ---------- MAKE: compose with toolbox + canvas ---------- */
-  .make {
-    display: grid;
-    grid-template-columns: 1fr 200px;
-    gap: 24px;
-  }
-  .canvas {
-    height: 440px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 24px;
-    display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px;
-    position: relative;
-  }
-  .canvas:empty::after {
-    content: "Add pieces from the right";
-    position: absolute; inset: 0;
-    display: grid; place-items: center;
-    color: var(--mid); font-size: 14px;
-  }
-  .piece {
-    background: var(--ink);
-    animation: pop .4s var(--ease) both;
-    transition: opacity .2s;
-  }
-  .piece:hover { opacity: .6; cursor: pointer; }
-  .piece.circle { width: 96px; height: 96px; border-radius: 50%; }
-  .piece.square { width: 96px; height: 96px; border-radius: 12px; }
-  .piece.bar    { width: 200px; height: 44px; border-radius: var(--r); }
-  .piece.line   { width: 100%; height: 2px; }
-  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
-  .tools { display: flex; flex-direction: column; gap: 8px; }
-  .tools .btn { text-align: left; display: flex; justify-content: space-between; }
-  .tools .btn span { color: var(--mid); }
-  .tools .sep { height: 1px; background: var(--line); margin: 8px 0; }
-  .count { font-size: 13px; color: var(--mid); margin-top: auto; }
+.selector {
+  position: sticky;
+  top: calc((var(--bar) - 54px) / 2);   /* docks into the top frame on scroll */
+  z-index: 11;
+}
 
-  /* ---------- FIND: narrow by facets, no input ---------- */
-  .facets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
-  .facet {
-    padding: 10px 18px; border-radius: var(--r);
-    border: 1px solid var(--line);
-    font-size: 14px;
-    transition: all .25s var(--ease);
-  }
-  .facet:hover { border-color: var(--ink); }
-  .facet[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .results { list-style: none; border-top: 1px solid var(--line); }
-  .results li {
-    display: grid;
-    grid-template-columns: 1fr 120px 80px;
-    padding: 20px 0;
-    border-bottom: 1px solid var(--line);
-    transition: opacity .3s, padding .3s;
-  }
-  .results li span:not(:first-child) { color: var(--mid); font-size: 14px; }
-  .results li span:last-child { text-align: right; }
-  .results li.hide { display: none; }
-  .tally { font-size: 13px; color: var(--mid); margin-top: 20px; }
+/* ---------- Stage ---------- */
+.stage { width: 100%; max-width: var(--max); margin-top: clamp(48px, 7vw, 88px); }
+body:not(.is-mode) .stage { display: none; }
+.view { display: none; }
+.view.is-active { display: block; animation: enter .75s var(--ease) .12s both; }
+@keyframes enter { from { opacity: 0; transform: translateY(20px); } }
 
-  @media (max-width: 760px) {
-    .options { gap: 2px; }
-    .pill { padding: 10px 16px; }
-    .explore-grid { grid-template-columns: repeat(2, 1fr); }
-    .learn, .make { grid-template-columns: 1fr; gap: 32px; }
-    .results li { grid-template-columns: 1fr 80px; }
-    .results li span:nth-child(2) { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; animation: none !important; }
-  }
+.meta {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding-bottom: 14px; margin-bottom: 24px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 11px 20px;
+  border: 1px solid var(--ink);
+  border-radius: var(--pill);
+  font-size: 14px;
+  transition: background-color var(--t-quick), color var(--t-quick), opacity var(--t-quick);
+}
+.btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+.btn--solid { background: var(--ink); color: var(--bg); }
+.btn--solid:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
+.btn:disabled { opacity: .25; }
+.btn svg { width: 12px; height: 12px; }
+
+/* =========================================================
+   04 — EXPLORE: open discovery
+   ========================================================= */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: clamp(170px, 17vw, 230px);
+  gap: 12px;
+  grid-template-areas:
+    "a a a a b b"
+    "a a a a c c"
+    "d d e e e e";
+}
+.tile {
+  position: relative;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px;
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--tile);
+  text-align: left;
+  outline: 1.5px solid transparent; outline-offset: 5px;
+  transition: background-color var(--t-quick), outline-color var(--t-quick);
+}
+.tile:hover { background: var(--tile-hover); }
+.tile--inverse { background: var(--ink); color: var(--bg); }
+.tile--inverse:hover { background: #262626; }
+.tile[aria-pressed="true"] { outline-color: var(--ink); }
+.tile__top { display: flex; justify-content: space-between; }
+.tile__top .mark { opacity: 0; transition: opacity var(--t-quick); }
+.tile[aria-pressed="true"] .mark { opacity: 1; }
+.tile__art { align-self: center; justify-self: center; height: 100%; max-height: 112px; width: auto; max-width: 100%; aspect-ratio: 1; min-height: 0; }
+.tile--inverse .tile__art { max-height: 260px; }
+.tile__title { font-size: clamp(18px, 1.9vw, 26px); letter-spacing: var(--track-l); line-height: 1.05; }
+.tile--inverse .tile__title { font-size: clamp(28px, 3.8vw, 56px); }
+
+/* =========================================================
+   05 — LEARN: guided understanding
+   ========================================================= */
+.learn { display: grid; grid-template-columns: 220px 1fr; gap: clamp(24px, 6vw, 96px); }
+.steps { list-style: none; border-top: 1px solid var(--line); }
+.step {
+  width: 100%;
+  display: grid; grid-template-columns: 36px 1fr auto; align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  text-align: left;
+  transition: color var(--t-quick);
+}
+.step:hover, .step.is-done, .step.is-current { color: var(--ink); }
+.step__state { font-size: 11px; text-transform: uppercase; letter-spacing: var(--track-s); }
+.lesson__head { display: flex; align-items: baseline; gap: clamp(16px, 3vw, 40px); margin-bottom: 32px; }
+.lesson__no { font-size: clamp(72px, 11vw, 168px); line-height: .8; letter-spacing: var(--track-xl); }
+.lesson__name { font-size: clamp(28px, 3.4vw, 48px); letter-spacing: var(--track-l); }
+.lesson__body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; margin-bottom: 48px; }
+.lesson__text { font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; letter-spacing: -0.015em; max-width: 34ch; }
+.lesson__dl { border-top: 1px solid var(--line); }
+.lesson__dl div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 20px; }
+.progress span { height: 2px; background: var(--line); transition: background-color .5s var(--ease); }
+.progress span.on { background: var(--ink); }
+.lesson__foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.lesson__nav { display: flex; gap: 8px; }
+.lesson__swap { transition: opacity .2s var(--ease), transform .2s var(--ease); }
+.lesson__swap.out { opacity: 0; transform: translateY(6px); }
+
+/* =========================================================
+   06 — MAKE: creative workspace
+   ========================================================= */
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.toolbar__group { display: flex; flex-wrap: wrap; gap: 8px; }
+.canvas {
+  position: relative;
+  height: clamp(380px, 62vh, 640px);
+  border: 1px solid var(--ink);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.3px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
+  overflow: hidden;
+}
+.canvas__empty, .canvas__hint { position: absolute; pointer-events: none; }
+.canvas__empty { inset: 0; display: grid; place-items: center; }
+.canvas__empty[hidden] { display: none; }
+.canvas__hint { left: 14px; bottom: 12px; }
+.obj {
+  position: absolute;
+  width: clamp(56px, 7vw, 96px); aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: 1px solid transparent; outline-offset: 6px;
+}
+.obj svg { display: block; width: 100%; height: 100%; }
+.obj:focus { outline-color: var(--ink); }
+.obj.is-dragging { cursor: grabbing; }
+.obj.is-new svg { animation: pop .4s var(--ease) both; }
+@keyframes pop { from { transform: scale(.5); opacity: 0; } }
+
+/* =========================================================
+   07 — FIND: focused retrieval
+   ========================================================= */
+.find__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+.index { list-style: none; }
+.row {
+  display: grid;
+  grid-template-columns: 48px 28px 1fr 140px 100px 56px;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.row--head { padding: 0 0 10px; border-bottom-color: var(--ink); font-size: 11px; }
+.row svg { width: 16px; height: 16px; }
+.row > :last-child { text-align: right; }
+.row[hidden] { display: none; }
+.row:not(.row--head) { animation: enter .45s var(--ease) both; }
+.find__count { min-width: 9ch; text-align: right; }
+
+/* =========================================================
+   08 — RESPONSIVE
+   ========================================================= */
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr 1fr; grid-template-areas: "a a" "a a" "b c" "d e"; }
+  .learn { grid-template-columns: 1fr; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 0; border-bottom: 1px solid var(--line); }
+  .step { grid-template-columns: 1fr; gap: 4px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .step.is-current { border-bottom-color: var(--ink); }
+  .step__state { display: none; }
+  .lesson__body { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 640px) {
+  :root { --bar: 52px; }
+  .frame { font-size: 11px; }
+  .selector { top: calc(var(--bar) + 6px); }
+  .seg__opt { padding: 11px 15px; font-size: 14px; }
+  .seg--s .seg__opt { padding: 8px 12px; font-size: 13px; }
+  .grid { grid-template-columns: 1fr; grid-auto-rows: 180px; grid-template-areas: "a" "a" "b" "c" "d" "e"; }
+  .row { grid-template-columns: 36px 24px 1fr 96px; }
+  .row > :nth-child(5), .row > :nth-child(6) { display: none; }
+  .row > :nth-child(4) { text-align: right; }
+  .find__bar { flex-direction: column; align-items: flex-start; }
+}
+
+/* =========================================================
+   09 — REDUCED MOTION
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 </style>
 </head>
 <body>
-<div class="shell">
 
-  <header class="head">
-    <div class="mark">Brand<span>.</span></div>
+<header class="frame frame--top caps">
+  <span>BLANKO<sup>®</sup></span>
+  <span>Experiment 001</span>
+</header>
 
-    <div class="options" role="tablist" aria-label="Mode">
-      <div class="slider" aria-hidden="true"></div>
-      <button class="pill" role="tab" data-mode="explore" aria-selected="false">Explore<kbd>1</kbd></button>
-      <button class="pill" role="tab" data-mode="learn"   aria-selected="false">Learn<kbd>2</kbd></button>
-      <button class="pill" role="tab" data-mode="make"    aria-selected="false">Make<kbd>3</kbd></button>
-      <button class="pill" role="tab" data-mode="find"    aria-selected="false">Find<kbd>4</kbd></button>
-    </div>
+<main class="shell">
+  <h1 class="headline" id="headline" aria-live="polite">possibility.</h1>
+  <div class="selector" id="selector"></div>
 
-    <p class="hint">Choose a mode</p>
-  </header>
+  <div class="stage" id="stage">
+    <section class="view" id="view-explore" role="tabpanel" aria-labelledby="opt-explore"></section>
+    <section class="view" id="view-learn"   role="tabpanel" aria-labelledby="opt-learn"></section>
+    <section class="view" id="view-make"    role="tabpanel" aria-labelledby="opt-make"></section>
+    <section class="view" id="view-find"    role="tabpanel" aria-labelledby="opt-find"></section>
+  </div>
+</main>
 
-  <main class="stage">
-
-    <!-- EXPLORE: wide, open, browse -->
-    <section class="view" id="explore" role="tabpanel">
-      <p class="label">Explore — open-ended browsing</p>
-      <div class="explore-grid">
-        <button class="tile"><small>01 · Feature</small><b>Placeholder collection</b></button>
-        <button class="tile"><small>02</small><b>Item two</b></button>
-        <button class="tile"><small>03</small><b>Item three</b></button>
-        <button class="tile"><small>04</small><b>Tall item</b></button>
-        <button class="tile"><small>05</small><b>Item five</b></button>
-        <button class="tile"><small>06</small><b>Item six</b></button>
-        <button class="tile"><small>07 · Wide</small><b>Wide item seven</b></button>
-        <button class="tile"><small>08</small><b>Item eight</b></button>
-      </div>
-    </section>
-
-    <!-- LEARN: linear, sequential -->
-    <section class="view" id="learn" role="tabpanel">
-      <p class="label">Learn — step by step</p>
-      <div class="learn">
-        <ol class="steps"></ol>
-        <div class="lesson">
-          <div class="bar"><div></div></div>
-          <h2></h2>
-          <p></p>
-          <div class="lesson-nav">
-            <button class="btn" data-dir="-1">Back</button>
-            <button class="btn solid" data-dir="1">Next</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MAKE: workspace + tools -->
-    <section class="view" id="make" role="tabpanel">
-      <p class="label">Make — compose something</p>
-      <div class="make">
-        <div class="canvas" aria-live="polite"></div>
-        <div class="tools">
-          <button class="btn" data-add="circle">Circle <span>+</span></button>
-          <button class="btn" data-add="square">Square <span>+</span></button>
-          <button class="btn" data-add="bar">Bar <span>+</span></button>
-          <button class="btn" data-add="line">Line <span>+</span></button>
-          <div class="sep"></div>
-          <button class="btn" data-act="undo">Undo</button>
-          <button class="btn" data-act="clear">Clear</button>
-          <p class="count">0 pieces · click a piece to remove</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- FIND: narrow down by facets -->
-    <section class="view" id="find" role="tabpanel">
-      <p class="label">Find — narrow it down</p>
-      <div class="facets"></div>
-      <ul class="results"></ul>
-      <p class="tally"></p>
-    </section>
-
-  </main>
-</div>
+<footer class="frame frame--bottom caps">
+  <span>Behavioural Interface Lab</span>
+  <span>State / <span class="state-no" id="state-no">00</span></span>
+</footer>
 
 <script>
-(() => {
-  const body = document.body;
-  const pills = [...document.querySelectorAll('.pill')];
-  const slider = document.querySelector('.slider');
-  const views = [...document.querySelectorAll('.view')];
+/* =========================================================
+   A — BEHAVIOURAL CONFIGURATION
+   What each intent is. Edit here to evolve the experiment;
+   the presentation layer reads from it and never hard-codes it.
+   ========================================================= */
+const CONFIG = {
+  arrival: { headline: 'possibility.', state: '00' },
+  modes: [
+    { id: 'explore', label: 'Explore', key: '1', state: '01', headline: 'Follow your curiosity.', purpose: 'Open discovery' },
+    { id: 'learn',   label: 'Learn',   key: '2', state: '02', headline: 'Learn by connecting.',   purpose: 'Guided understanding' },
+    { id: 'make',    label: 'Make',    key: '3', state: '03', headline: 'Make something.',        purpose: 'Creative workspace' },
+    { id: 'find',    label: 'Find',    key: '4', state: '04', headline: 'Find what matters.',     purpose: 'Focused retrieval' },
+  ],
+  findFilters: ['All', 'Design', 'Culture', 'Technology'],
+  canvas: { shapes: ['circle', 'square', 'triangle'], history: 100, doubleTapMs: 350 },
+};
 
-  /* ---------- Mode switching ---------- */
-  function moveSlider(pill) {
-    if (!pill) return;
-    slider.style.width = pill.offsetWidth + 'px';
-    slider.style.transform = `translateX(${pill.offsetLeft}px)`;
+/* =========================================================
+   B — CONTENT REPOSITORY (shared by Explore + Find)
+   ========================================================= */
+const CONTENT = [
+  { id: '01', title: 'Form and function',  category: 'Design',     format: 'Essay', year: 2024, art: 'circle' },
+  { id: '02', title: 'Culture in motion',  category: 'Culture',    format: 'Film',  year: 2025, art: 'arcs' },
+  { id: '03', title: 'The space between',  category: 'Design',     format: 'Study', year: 2023, art: 'pair' },
+  { id: '04', title: 'New ways of seeing', category: 'Technology', format: 'Tool',  year: 2026, art: 'triangle' },
+  { id: '05', title: 'Systems of meaning', category: 'Culture',    format: 'Index', year: 2025, art: 'grid' },
+];
+
+const CURRICULUM = [
+  { name: 'Observe', text: 'Look before you decide. Notice the shapes, gaps and repetitions in front of you without naming them yet.',
+    focus: 'Attention', outcome: 'A record of what is actually there' },
+  { name: 'Connect', text: 'Place two observations side by side. Meaning appears in the relationship, not in either part alone.',
+    focus: 'Relation',  outcome: 'Pairs, patterns and contrasts' },
+  { name: 'Compose', text: 'Arrange the connections into a whole. Structure is a decision about what belongs together.',
+    focus: 'Structure', outcome: 'One deliberate arrangement' },
+  { name: 'Reflect', text: 'Step back and compare where you began with where you arrived. What changed, and why?',
+    focus: 'Review',    outcome: 'A clearer way of seeing' },
+];
+
+/* =========================================================
+   C — STATE (single source of truth, persists across modes)
+   ========================================================= */
+const Store = {
+  mode: null,
+  explore: { selected: new Set() },
+  learn:   { stage: 0 },
+  make:    { objects: [], history: [], seq: 0 },
+  find:    { filter: 'All' },
+};
+
+/* =========================================================
+   D — PRESENTATION HELPERS
+   ========================================================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const pad = n => String(n).padStart(2, '0');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const Art = {
+  circle:   '<circle cx="50" cy="50" r="40" fill="currentColor"/>',
+  square:   '<rect x="12" y="12" width="76" height="76" fill="currentColor"/>',
+  triangle: '<polygon points="50,10 92,88 8,88" fill="currentColor"/>',
+  arcs:     '<g fill="none" stroke="currentColor" stroke-width="6"><path d="M8 92A84 84 0 0 1 92 8"/><path d="M28 92A64 64 0 0 1 92 28"/><path d="M48 92A44 44 0 0 1 92 48"/></g>',
+  pair:     '<circle cx="26" cy="50" r="22" fill="currentColor"/><circle cx="74" cy="50" r="22" fill="none" stroke="currentColor" stroke-width="6"/>',
+  grid:     '<g fill="none" stroke="currentColor" stroke-width="5">' +
+            [0,1,2].flatMap(r => [0,1,2].map(c => `<rect x="${8+c*30}" y="${8+r*30}" width="24" height="24"${r===1&&c===1?' fill="currentColor"':''}/>`)).join('') + '</g>',
+};
+const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${Art[name]}</svg>`;
+
+/* Segmented pill: one continuous control with a travelling indicator. */
+class Segmented {
+  constructor(root, items, { onSelect, role = 'tablist', label, size = '' }) {
+    this.root = root; this.role = role;
+    root.classList.add('seg'); if (size) root.classList.add('seg--' + size);
+    root.setAttribute('role', role === 'tablist' ? 'tablist' : 'group');
+    root.setAttribute('aria-label', label);
+    root.innerHTML = '<span class="seg__ind" aria-hidden="true"></span>' + items.map(it =>
+      `<button class="seg__opt" ${it.domId ? `id="${it.domId}"` : ''} data-value="${it.value}" ${role === 'tablist'
+        ? `role="tab" aria-selected="false" aria-controls="view-${it.value}"` : 'aria-pressed="false"'}>${it.label}</button>`).join('');
+    this.ind = $('.seg__ind', root);
+    this.opts = [...root.querySelectorAll('.seg__opt')];
+    this.value = null;
+    this.opts.forEach((b, i) => {
+      b.addEventListener('click', () => onSelect(b.dataset.value));
+      b.addEventListener('keydown', e => {
+        const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+        e.preventDefault();
+        const next = this.opts[(i + d + this.opts.length) % this.opts.length];
+        next.focus(); if (next.dataset.value !== this.value) onSelect(next.dataset.value);
+      });
+    });
+    new ResizeObserver(() => this.place(false)).observe(root);
+  }
+  set(value) {
+    const appearing = this.value == null && value != null;
+    this.value = value;
+    this.opts.forEach(b => {
+      const on = b.dataset.value === value;
+      b.setAttribute(this.role === 'tablist' ? 'aria-selected' : 'aria-pressed', on);
+      if (this.role === 'tablist') b.tabIndex = on || (value == null && b === this.opts[0]) ? 0 : -1;
+    });
+    this.root.classList.toggle('has-value', value != null);
+    this.place(!appearing);
+  }
+  place(animate) {
+    const b = this.opts.find(o => o.dataset.value === this.value);
+    if (!b || !b.offsetWidth) return;
+    this.root.classList.toggle('no-anim', !animate);
+    this.ind.style.width = b.offsetWidth + 'px';
+    this.ind.style.transform = `translateX(${b.offsetLeft}px)`;
+    if (!animate) requestAnimationFrame(() => this.root.classList.remove('no-anim'));
+  }
+}
+
+/* =========================================================
+   E — VIEWS (presentation; each mounts once and keeps its DOM)
+   ========================================================= */
+const Views = {
+
+  explore(root, mode) {
+    const S = Store.explore;
+    root.innerHTML = `
+      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span class="mute" data-count></span></div>
+      <div class="grid">${CONTENT.map((c, i) => `
+        <button class="tile${i === 0 ? ' tile--inverse' : ''}" style="grid-area:${'abcde'[i]}" data-id="${c.id}" aria-pressed="false">
+          <span class="tile__top caps"><span>${c.id} <span class="mark">● Selected</span></span><span>${c.category}</span></span>
+          ${svg(c.art, 'tile__art')}
+          <span class="tile__title">${c.title}</span>
+        </button>`).join('')}
+      </div>`;
+    const count = $('[data-count]', root);
+    const sync = () => {
+      root.querySelectorAll('.tile').forEach(t => t.setAttribute('aria-pressed', S.selected.has(t.dataset.id)));
+      count.textContent = `Selected ${pad(S.selected.size)} / ${pad(CONTENT.length)}`;
+    };
+    root.addEventListener('click', e => {
+      const t = e.target.closest('.tile'); if (!t) return;
+      S.selected.has(t.dataset.id) ? S.selected.delete(t.dataset.id) : S.selected.add(t.dataset.id);
+      sync();
+    });
+    sync();
+  },
+
+  learn(root, mode) {
+    const S = Store.learn;
+    const last = CURRICULUM.length - 1;
+    root.innerHTML = `
+      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span class="mute" data-count></span></div>
+      <div class="learn">
+        <ol class="steps">${CURRICULUM.map((s, i) => `
+          <li><button class="step" data-i="${i}"><span class="caps">${pad(i + 1)}</span><span>${s.name}</span><span class="step__state"></span></button></li>`).join('')}
+        </ol>
+        <article class="lesson">
+          <div class="lesson__swap">
+            <div class="lesson__head"><span class="lesson__no"></span><span class="lesson__name"></span></div>
+            <div class="lesson__body">
+              <p class="lesson__text"></p>
+              <dl class="lesson__dl">
+                <div><dt class="caps mute">Focus</dt><dd data-focus></dd></div>
+                <div><dt class="caps mute">Outcome</dt><dd data-outcome></dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="progress" aria-hidden="true">${CURRICULUM.map(() => '<span></span>').join('')}</div>
+          <div class="lesson__foot">
+            <span class="caps mute" data-of></span>
+            <div class="lesson__nav">
+              <button class="btn" data-dir="-1">Back</button>
+              <button class="btn btn--solid" data-dir="1">Next</button>
+            </div>
+          </div>
+        </article>
+      </div>`;
+    const swap = $('.lesson__swap', root);
+    const [back, next] = root.querySelectorAll('[data-dir]');
+    const fill = () => {
+      const s = CURRICULUM[S.stage];
+      $('.lesson__no', root).textContent = pad(S.stage + 1);
+      $('.lesson__name', root).textContent = s.name;
+      $('.lesson__text', root).textContent = s.text;
+      $('[data-focus]', root).textContent = s.focus;
+      $('[data-outcome]', root).textContent = s.outcome;
+    };
+    const sync = (animate) => {
+      root.querySelectorAll('.step').forEach((b, i) => {
+        b.classList.toggle('is-done', i < S.stage);
+        b.classList.toggle('is-current', i === S.stage);
+        if (i === S.stage) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        $('.step__state', b).textContent = i < S.stage ? 'Done' : i === S.stage ? '●' : '';
+      });
+      root.querySelectorAll('.progress span').forEach((p, i) => p.classList.toggle('on', i <= S.stage));
+      const label = `Stage ${pad(S.stage + 1)} / ${pad(CURRICULUM.length)}`;
+      $('[data-of]', root).textContent = label;
+      $('[data-count]', root).textContent = label;
+      back.disabled = S.stage === 0;
+      next.textContent = S.stage === last ? 'Restart' : 'Next';
+      if (!animate || reducedMotion()) return fill();
+      swap.classList.add('out');
+      setTimeout(() => { fill(); swap.classList.remove('out'); }, 200);
+    };
+    const go = i => { if (i === S.stage) return; S.stage = i; sync(true); };
+    root.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => go(+b.dataset.i)));
+    back.addEventListener('click', () => go(Math.max(0, S.stage - 1)));
+    next.addEventListener('click', () => go(S.stage === last ? 0 : S.stage + 1));
+    sync(false);
+  },
+
+  make(root, mode) {
+    const S = Store.make, C = CONFIG.canvas;
+    root.innerHTML = `
+      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span data-count aria-live="polite"></span></div>
+      <div class="toolbar">
+        <div class="toolbar__group">${C.shapes.map(s =>
+          `<button class="btn" data-add="${s}">${svg(s)}Add ${s}</button>`).join('')}</div>
+        <div class="toolbar__group">
+          <button class="btn" data-act="undo">Undo</button>
+          <button class="btn" data-act="clear">Clear</button>
+        </div>
+      </div>
+      <div class="canvas" aria-label="Canvas">
+        <p class="canvas__empty caps mute">Empty canvas</p>
+        <p class="canvas__hint caps mute">Drag to move · Double-click to remove</p>
+      </div>`;
+    const canvas = $('.canvas', root), empty = $('.canvas__empty', root);
+    const undoBtn = $('[data-act="undo"]', root), clearBtn = $('[data-act="clear"]', root);
+    let lastTap = {};
+
+    const snapshot = () => JSON.stringify(S.objects);
+    const remember = snap => { S.history.push(snap); if (S.history.length > C.history) S.history.shift(); };
+    const syncControls = () => {
+      $('[data-count]', root).textContent = `Objects ${pad(S.objects.length)}`;
+      empty.hidden = S.objects.length > 0;
+      undoBtn.disabled = !S.history.length;
+      clearBtn.disabled = !S.objects.length;
+    };
+    const render = (newId) => {
+      canvas.querySelectorAll('.obj').forEach(el => el.remove());
+      S.objects.forEach(o => {
+        const el = document.createElement('div');
+        el.className = 'obj' + (o.id === newId ? ' is-new' : '');
+        el.dataset.id = o.id; el.tabIndex = 0;
+        el.setAttribute('role', 'img'); el.setAttribute('aria-label', o.type);
+        el.style.left = o.x + '%'; el.style.top = o.y + '%';
+        el.innerHTML = svg(o.type);
+        canvas.appendChild(el);
+      });
+      syncControls();
+    };
+    const add = type => {
+      remember(snapshot());
+      const n = S.objects.length;
+      S.objects.push({ id: ++S.seq, type, x: 50 + ((n % 5) - 2) * 9, y: 50 + ((n % 3) - 1) * 16 });
+      render(S.seq);
+    };
+    const remove = id => { remember(snapshot()); S.objects = S.objects.filter(o => o.id !== id); render(); };
+
+    root.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => add(b.dataset.add)));
+    undoBtn.addEventListener('click', () => { if (S.history.length) { S.objects = JSON.parse(S.history.pop()); render(); } });
+    clearBtn.addEventListener('click', () => { if (S.objects.length) { remember(snapshot()); S.objects = []; render(); } });
+
+    canvas.addEventListener('pointerdown', e => {
+      const el = e.target.closest('.obj'); if (!el) return;
+      e.preventDefault(); el.focus({ preventScroll: true });
+      const id = +el.dataset.id, o = S.objects.find(x => x.id === id);
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX, sy = e.clientY, ox = o.x, oy = o.y, before = snapshot();
+      let moved = false;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('is-dragging');
+      const move = ev => {
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        o.x = clamp(ox + dx / rect.width * 100, 3, 97);
+        o.y = clamp(oy + dy / rect.height * 100, 4, 96);
+        el.style.left = o.x + '%'; el.style.top = o.y + '%';
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+        el.classList.remove('is-dragging');
+        if (moved) { remember(before); syncControls(); return; }
+        const now = performance.now();
+        if (lastTap.id === id && now - lastTap.t < C.doubleTapMs) { lastTap = {}; remove(id); }
+        else lastTap = { id, t: now };
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+    canvas.addEventListener('keydown', e => {
+      const el = e.target.closest('.obj');
+      if (el && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); remove(+el.dataset.id); }
+    });
+    render();
+  },
+
+  find(root, mode) {
+    const S = Store.find;
+    root.innerHTML = `
+      <div class="meta caps"><span>${mode.state} — ${mode.purpose}</span><span class="mute">Index of ${pad(CONTENT.length)}</span></div>
+      <div class="find__bar">
+        <div data-filters></div>
+        <span class="caps find__count" data-count aria-live="polite"></span>
+      </div>
+      <ul class="index">
+        <li class="row row--head caps mute"><span>No.</span><span></span><span>Title</span><span>Category</span><span>Format</span><span>Year</span></li>
+        ${CONTENT.map(c => `
+        <li class="row" data-cat="${c.category}">
+          <span class="caps mute">${c.id}</span>${svg(c.art)}<span>${c.title}</span>
+          <span class="mute">${c.category}</span><span class="mute">${c.format}</span><span class="mute">${c.year}</span>
+        </li>`).join('')}
+      </ul>`;
+    const rows = [...root.querySelectorAll('.row:not(.row--head)')];
+    const filters = new Segmented($('[data-filters]', root),
+      CONFIG.findFilters.map(f => ({ value: f, label: f })),
+      { role: 'group', label: 'Filter by category', size: 's', onSelect: v => { S.filter = v; sync(); } });
+    const sync = () => {
+      filters.set(S.filter);
+      let n = 0;
+      rows.forEach(r => { const show = S.filter === 'All' || r.dataset.cat === S.filter; r.hidden = !show; if (show) n++; });
+      $('[data-count]', root).textContent = `${pad(n)} ${n === 1 ? 'Result' : 'Results'}`;
+    };
+    sync();
+  },
+};
+
+/* =========================================================
+   F — CENTRAL STATE CONTROLLER
+   ========================================================= */
+const Controller = (() => {
+  const headline = $('#headline');
+  const stateNo = $('#state-no');
+  const byId = Object.fromEntries(CONFIG.modes.map(m => [m.id, m]));
+  let swapToken = 0;
+
+  const selector = new Segmented($('#selector'),
+    CONFIG.modes.map(m => ({ value: m.id, label: m.label, domId: 'opt-' + m.id })),
+    { label: 'Intent', onSelect: id => setMode(id === Store.mode ? null : id) });
+
+  CONFIG.modes.forEach(m => Views[m.id]($('#view-' + m.id), m));
+
+  function swapHeadline(text) {
+    if (headline.textContent === text) return;
+    const token = ++swapToken;
+    headline.getAnimations().forEach(a => a.cancel());
+    if (reducedMotion()) { headline.textContent = text; return; }
+    headline.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }],
+      { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+      if (token !== swapToken) return;
+      headline.textContent = text;
+      headline.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 520, easing: 'cubic-bezier(.22,.8,.12,1)', fill: 'forwards' });
+    };
   }
 
-  function setMode(mode) {
-    const current = body.dataset.mode;
-    if (mode === current) mode = null;          // re-select = return to start
-    if (mode) body.dataset.mode = mode; else delete body.dataset.mode;
+  function setMode(id) {
+    const mode = id ? byId[id] : null;
+    if ((mode ? mode.id : null) === Store.mode) return;
+    Store.mode = mode ? mode.id : null;
 
-    pills.forEach(p => {
-      const on = p.dataset.mode === mode;
-      p.setAttribute('aria-selected', on);
-      p.tabIndex = (on || (!mode && p === pills[0])) ? 0 : -1;
-    });
-    views.forEach(v => v.classList.toggle('on', v.id === mode));
-
-    const active = pills.find(p => p.dataset.mode === mode);
-    // wait for header resize so the slider lands correctly
-    requestAnimationFrame(() => moveSlider(active));
-    setTimeout(() => moveSlider(active), 720);
-
-    history.replaceState(null, '', mode ? '#' + mode : location.pathname);
+    document.body.classList.toggle('is-mode', !!mode);
+    document.body.dataset.mode = Store.mode || 'arrival';
+    swapHeadline(mode ? mode.headline : CONFIG.arrival.headline);
+    stateNo.textContent = mode ? mode.state : CONFIG.arrival.state;
+    selector.set(Store.mode);
+    CONFIG.modes.forEach(m => $('#view-' + m.id).classList.toggle('is-active', m.id === Store.mode));
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
-
-  pills.forEach((p, i) => {
-    p.addEventListener('click', () => setMode(p.dataset.mode));
-    p.addEventListener('keydown', e => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      const next = pills[(i + d + pills.length) % pills.length];
-      next.focus(); setMode(next.dataset.mode);
-    });
-  });
 
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea')) return;
-    if (e.key >= '1' && e.key <= '4') setMode(pills[e.key - 1].dataset.mode);
-    if (e.key === 'Escape' && body.dataset.mode) setMode(body.dataset.mode);
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { setMode(null); return; }
+    const m = CONFIG.modes.find(x => x.key === e.key);
+    if (m) setMode(m.id);
   });
-  window.addEventListener('resize', () => moveSlider(pills.find(p => p.dataset.mode === body.dataset.mode)));
 
-  /* ---------- Explore ---------- */
-  document.querySelectorAll('.tile').forEach(t =>
-    t.addEventListener('click', () => {
-      document.querySelectorAll('.tile.open').forEach(o => o !== t && o.classList.remove('open'));
-      t.classList.toggle('open');
-    }));
-
-  /* ---------- Learn ---------- */
-  const lessons = [
-    ['Basics',      'Start here',          'Placeholder introduction. A short paragraph that sets up the first idea in plain language.'],
-    ['Principles',  'The core idea',       'Placeholder body text describing a principle. Keep it short and focused on one concept.'],
-    ['Practice',    'Try it yourself',     'Placeholder exercise copy. Describe a small task the reader could do next.'],
-    ['Review',      'What you covered',    'Placeholder summary. Recap the three previous steps in one or two sentences.'],
-  ];
-  let step = 0;
-  const stepsEl = document.querySelector('.steps');
-  stepsEl.innerHTML = lessons.map((l, i) =>
-    `<li><button data-i="${i}"><i>0${i + 1}</i>${l[0]}</button></li>`).join('');
-  const stepBtns = [...stepsEl.querySelectorAll('button')];
-  const lesson = document.querySelector('.lesson');
-  const navBtns = lesson.querySelectorAll('[data-dir]');
-
-  function renderLesson() {
-    const [, title, text] = lessons[step];
-    lesson.querySelector('h2').textContent = title;
-    lesson.querySelector('p').textContent = text;
-    lesson.querySelector('.bar div').style.width = ((step + 1) / lessons.length * 100) + '%';
-    stepBtns.forEach((b, i) => {
-      b.classList.toggle('done', i < step);
-      b.classList.toggle('current', i === step);
-    });
-    navBtns[0].disabled = step === 0;
-    navBtns[1].textContent = step === lessons.length - 1 ? 'Restart' : 'Next';
-    lesson.animate([{ opacity: 0, transform: 'translateX(8px)' }, { opacity: 1, transform: 'none' }],
-                   { duration: 350, easing: 'cubic-bezier(.2,.7,.1,1)' });
-  }
-  stepBtns.forEach(b => b.addEventListener('click', () => { step = +b.dataset.i; renderLesson(); }));
-  navBtns.forEach(b => b.addEventListener('click', () => {
-    step = step === lessons.length - 1 && +b.dataset.dir === 1 ? 0 : Math.max(0, step + +b.dataset.dir);
-    renderLesson();
-  }));
-  renderLesson();
-
-  /* ---------- Make ---------- */
-  const canvas = document.querySelector('.canvas');
-  const count = document.querySelector('.count');
-  const updateCount = () => {
-    const n = canvas.children.length;
-    count.textContent = `${n} piece${n === 1 ? '' : 's'} · click a piece to remove`;
-  };
-  document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
-    const el = document.createElement('div');
-    el.className = 'piece ' + b.dataset.add;
-    el.addEventListener('click', () => { el.remove(); updateCount(); });
-    canvas.appendChild(el); updateCount();
-  }));
-  document.querySelector('[data-act="undo"]').addEventListener('click', () => { canvas.lastElementChild?.remove(); updateCount(); });
-  document.querySelector('[data-act="clear"]').addEventListener('click', () => { canvas.innerHTML = ''; updateCount(); });
-
-  /* ---------- Find ---------- */
-  const items = [
-    ['Placeholder item A', 'Guide',   'Short'],
-    ['Placeholder item B', 'Tool',    'Long'],
-    ['Placeholder item C', 'Guide',   'Long'],
-    ['Placeholder item D', 'Example', 'Short'],
-    ['Placeholder item E', 'Tool',    'Short'],
-    ['Placeholder item F', 'Example', 'Long'],
-    ['Placeholder item G', 'Guide',   'Short'],
-  ];
-  const facetGroups = { type: ['Guide', 'Tool', 'Example'], length: ['Short', 'Long'] };
-  const chosen = { type: new Set(), length: new Set() };
-  const facetsEl = document.querySelector('.facets');
-  const resultsEl = document.querySelector('.results');
-  const tally = document.querySelector('.tally');
-
-  facetsEl.innerHTML = Object.entries(facetGroups).flatMap(([g, vals]) =>
-    vals.map(v => `<button class="facet" data-g="${g}" data-v="${v}" aria-pressed="false">${v}</button>`)).join('');
-  resultsEl.innerHTML = items.map(([n, t, l]) =>
-    `<li data-type="${t}" data-length="${l}"><span>${n}</span><span>${t}</span><span>${l}</span></li>`).join('');
-
-  function filter() {
-    let shown = 0;
-    resultsEl.querySelectorAll('li').forEach(li => {
-      const ok = (!chosen.type.size || chosen.type.has(li.dataset.type)) &&
-                 (!chosen.length.size || chosen.length.has(li.dataset.length));
-      li.classList.toggle('hide', !ok);
-      if (ok) shown++;
-    });
-    tally.textContent = `${shown} of ${items.length} shown`;
-  }
-  facetsEl.querySelectorAll('.facet').forEach(f => f.addEventListener('click', () => {
-    const set = chosen[f.dataset.g];
-    set.has(f.dataset.v) ? set.delete(f.dataset.v) : set.add(f.dataset.v);
-    f.setAttribute('aria-pressed', set.has(f.dataset.v));
-    filter();
-  }));
-  filter();
-
-  /* ---------- Init ---------- */
-  setMode(null);
-  const start = location.hash.slice(1);
-  if (pills.some(p => p.dataset.mode === start)) setMode(start);
+  selector.set(null);
+  return { setMode, get mode() { return Store.mode; } };
 })();
 </script>
 </body>
