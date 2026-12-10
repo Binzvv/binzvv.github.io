@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No Particular Order — Studio</title>
+<meta name="claude:search" content="A small publishing studio for vertical video edits. Drop in images or short clips, order them, pick a length, and it cuts a 9:16 reel in a fixed editorial style with hard cuts, extreme close-ups, photocopier flashes and grain, rendered in the browser as an MP4 to preview and download. Black page, off-white type, one orange accent; like a zine masthead over a contact sheet and a monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE   an independent press, not a dashboard: few words, big type, quiet controls
+   IDEA    a contact sheet on the light table beside a monitor: selects left, the cut right
+   PICTURE the 9:16 monitor itself — live frames while it cuts, then the finished reel
+   COLOUR  black ground, paper type, one orange (BLANKO) for the act of publishing
+   TYPE    Inter Medium throughout, masthead set tight and huge; LAYOUT two columns, stacked on phones */
+:root{color-scheme:dark;--bg:#0c0c0b;--ink:#f2f0ea;--dim:#8a8984;--line:#2a2a28;--o:#ff5800}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px;flex-wrap:wrap}
+h1{margin:0;font-weight:500;font-size:clamp(40px,8.4vw,104px);line-height:.86;letter-spacing:-.045em}
+.meta{display:flex;gap:18px;align-items:center;color:var(--dim);font-size:14px}
+.meta label{display:flex;gap:8px;align-items:center}
+#issue{width:64px;background:none;border:0;border-bottom:1px solid var(--line);font-size:16px;padding:4px 0;color:var(--ink)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:clamp(20px,3vw,44px);margin-top:28px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.row h2{margin:0;font-size:16px;font-weight:500}
+.row h2 span{color:var(--dim)}
+.ghost{background:none;border:1px solid var(--line);padding:10px 16px;min-height:44px;cursor:pointer}
+.ghost:hover,.ghost:focus-visible{border-color:var(--ink);outline:none}
+#sheet{position:relative;min-height:340px;border-top:1px solid var(--line);padding-top:14px}
+#empty[hidden]{display:none}
+#empty{display:grid;place-content:center;min-height:320px;text-align:center;cursor:pointer}
+#empty b{display:block;font-weight:500;font-size:clamp(30px,5vw,56px);letter-spacing:-.035em;line-height:1}
+#empty small{color:var(--dim);font-size:14px;margin-top:12px;display:block}
+#sheet.over{background:var(--o);color:#000}
+#sheet.over #empty small{color:#000}
+#grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+#grid li{position:relative;aspect-ratio:3/4;background:#1a1a19;cursor:grab;user-select:none}
+#grid li.drag{opacity:.35}
+#grid li.target{outline:2px solid var(--o);outline-offset:2px}
+#grid img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.n{position:absolute;left:0;top:0;background:#000;font-size:13px;padding:3px 7px}
+.kind{position:absolute;left:0;bottom:0;background:var(--o);color:#000;font-size:13px;padding:2px 7px}
+.x,.mv{position:absolute;width:44px;height:44px;border:0;background:none;cursor:pointer;color:#fff;font-size:20px;line-height:1;text-shadow:0 0 6px #000}
+.x{right:0;top:0}
+.mv.l{left:0;bottom:0}.mv.r{right:0;bottom:0}
+.x:focus-visible,.mv:focus-visible{outline:2px solid var(--o)}
+.busy::after{content:"reading";position:absolute;inset:0;display:grid;place-items:center;background:#000c;color:var(--dim);font-size:13px}
+.bad::after{content:attr(data-err);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8px;background:#000d;color:var(--o);font-size:13px}
+.hint{color:var(--dim);font-size:14px;margin:12px 0 0}
+.len{display:flex;gap:6px;margin:26px 0 14px;flex-wrap:wrap;align-items:center}
+.len span{color:var(--dim);font-size:14px;margin-right:8px}
+.len input{position:absolute;opacity:0;pointer-events:none}
+.len label{border:1px solid var(--line);min-width:64px;min-height:44px;display:grid;place-items:center;cursor:pointer;padding:0 12px}
+.len input:checked+label{background:var(--ink);color:#000;border-color:var(--ink)}
+.len input:focus-visible+label{outline:2px solid var(--o)}
+#go{width:100%;min-height:64px;border:0;background:var(--o);color:#000;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;cursor:pointer;text-align:left;padding:0 20px}
+#go:disabled{background:#2a2a28;color:var(--dim);cursor:not-allowed}
+#go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.monitor{position:relative;aspect-ratio:9/16;background:#000;outline:1px solid var(--line)}
+.monitor canvas,.monitor video{position:absolute;inset:0;width:100%;height:100%;display:block}
+.monitor video{display:none}
+.bar{height:2px;background:var(--line);margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--o)}
+#status{color:var(--dim);font-size:14px;margin:10px 0 12px;min-height:21px;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:8px}
+.acts button{flex:1}
+#dl{background:var(--ink);color:#000;border-color:var(--ink)}
+#dl:disabled,#replay:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:760px){.desk{grid-template-columns:minmax(0,1fr)}.monitor{max-width:360px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>No Particular<br>Order</h1>
+    <div class="meta">
+      <span>Studio</span>
+      <label for="issue">Issue <input id="issue" inputmode="numeric" value="002" maxlength="3" aria-label="Issue number"></label>
+    </div>
+  </header>
+
+  <div class="desk">
+    <section aria-label="Selects">
+      <div class="row">
+        <h2>Selects <span id="count"></span></h2>
+        <button class="ghost" id="add" type="button">Add images</button>
+      </div>
+      <div id="sheet">
+        <div id="empty" role="button" tabindex="0">
+          <b>Drop images here.</b>
+          <small>Photos, screenshots, artwork, short clips. Any filenames.</small>
+        </div>
+        <ul id="grid" aria-label="Selected images, in edit order"></ul>
+      </div>
+      <p class="hint" id="hint" hidden>Drag to reorder. The last select becomes the hero: it gets the reveal and closes the reel.</p>
+      <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+
+      <div class="len" role="radiogroup" aria-label="Reel length">
+        <span>Length</span>
+        <input type="radio" name="len" id="l7" value="7"><label for="l7">7s</label>
+        <input type="radio" name="len" id="l10" value="10"><label for="l10">10s</label>
+        <input type="radio" name="len" id="l15" value="15" checked><label for="l15">15s</label>
+        <input type="radio" name="len" id="l30" value="30"><label for="l30">30s</label>
+      </div>
+      <button id="go" type="button" disabled>Generate edit</button>
+    </section>
+
+    <section aria-label="Monitor">
+      <div class="monitor"><canvas id="cv" width="1080" height="1920"></canvas><video id="vid" playsinline muted loop controls></video></div>
+      <div class="bar"><i id="prog"></i></div>
+      <p id="status" aria-live="polite">1080 × 1920 · 30fps · silent H.264</p>
+      <div class="acts">
+        <button class="ghost" id="replay" type="button" disabled>Replay</button>
+        <button class="ghost" id="dl" type="button" disabled>Download MP4</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="mp4-muxer.js"></script>
+<script>
+{
+/* ============================== engine: the NO PARTICULAR ORDER grammar ============================== */
+const W = 1080, H = 1920, FPS = 30, ORANGE = '#ff5800', PAPER = '#f2f0ea', CREAM = '#eee8e2';
+const FONT = s => `500 ${s}px Inter, "Helvetica Neue", Arial, sans-serif`;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
+ctx.imageSmoothingQuality = 'high';
+
+const rng = seed => { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; };
+const ease = t => t * t * (3 - 2 * t);
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const pad = n => String(n).padStart(2, '0');
+
+function cover(src, cx, cy, z = 1, x = 0, y = 0, w = W, h = H) {
+  const iw = src.width, ih = src.height, s = Math.max(w / iw, h / ih) * z, rw = w / s, rh = h / s;
+  const x0 = Math.min(Math.max(cx * iw - rw / 2, 0), Math.max(iw - rw, 0));
+  const y0 = Math.min(Math.max(cy * ih - rh / 2, 0), Math.max(ih - rh, 0));
+  ctx.drawImage(src, x0, y0, rw, rh, x, y, w, h);
+}
+function contain(src, bg, scale = 1) {
+  fill(bg);
+  const s = Math.min(W / src.width, H / src.height) * scale, w = src.width * s, h = src.height * s;
+  ctx.drawImage(src, (W - w) / 2, (H - h) / 2, w, h);
+}
+function fill(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function invert() { ctx.globalCompositeOperation = 'difference'; fill('#fff'); ctx.globalCompositeOperation = 'source-over'; }
+/* photocopier: crushed black & white */
+function xerox(x = 0, y = 0, w = W, h = H, inv = false) {
+  const d = ctx.getImageData(x, y, w, h), p = d.data, hist = new Uint32Array(256);
+  for (let i = 0; i < p.length; i += 4) { const l = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8; p[i] = l; hist[l]++; }
+  const cut = p.length / 4 * 0.04; let lo = 0, hi = 255, a = 0;
+  while (lo < 254 && (a += hist[lo]) < cut) lo++;
+  a = 0; while (hi > lo + 1 && (a += hist[hi]) < cut) hi--;
+  const lut = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) {
+    const n = Math.min(255, Math.max(0, (v - lo) * 255 / (hi - lo)));
+    let o = n < 96 ? 0 : n > 150 ? 255 : (n - 96) * 4.7;
+    lut[v] = inv ? 255 - o : o;
+  }
+  for (let i = 0; i < p.length; i += 4) { const o = lut[p[i]]; p[i] = p[i + 1] = p[i + 2] = o; }
+  ctx.putImageData(d, x, y);
+}
+function txt(s, size, x, y, col, track = 0, anchor = 'l') {
+  ctx.font = FONT(size); ctx.fillStyle = col; ctx.textBaseline = 'top';
+  const ch = [...s], ws = ch.map(c => ctx.measureText(c).width);
+  const tot = ws.reduce((a, b) => a + b, 0) + track * size * (ch.length - 1);
+  if (anchor === 'c') x -= tot / 2; else if (anchor === 'r') x -= tot;
+  ch.forEach((c, i) => { ctx.fillText(c, x, y); x += ws[i] + track * size; });
+}
+function cap(s, corner, col) {
+  const p = 64;
+  if (corner === 'bl') txt(s, 26, p, H - p - 30, col, .12);
+  else if (corner === 'tr') txt(s, 26, W - p, p, col, .12, 'r');
+}
+
+/* analogue grain: pre-baked noise, overlaid with a fresh offset every frame */
+const grains = [0, 1, 2].map(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 384;
+  const g = c.getContext('2d'), im = g.createImageData(384, 384);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return ctx.createPattern(c, 'repeat');
+});
+function grain(i) {
+  const pt = grains[i % 3]; pt.setTransform(new DOMMatrix().translate((i * 137) % 384, (i * 251) % 384));
+  ctx.fillStyle = pt;
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .11; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .028; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
+}
+
+/* a select's frame at local time k: still image, or a clip stepped at 12fps */
+const S = (it, k) => it.frames ? it.frames[Math.floor(k / 2.5) % it.frames.length] : it.src;
+
+/* edit beats, each a function of local frame k */
+const BEATS = {
+  push(it, len, r, lab) {           // stillness: a photocopy flash, then a slow push
+    return k => { if (k < 3) { cover(S(it, k), .5, .45); xerox(); return; }
+      cover(S(it, k), .48, .42, 1 + .16 * ease(k / len)); cap(lab, 'bl', it.ink); };
+  },
+  close(it, len, r, lab) {          // extreme close-ups of type and texture, then out wide
+    const [d0, d1] = it.det, a = Math.round(len * .41), b = Math.max(2, Math.round(len * .12));
+    return k => { if (k < a) { cover(S(it, k), d0.x, d0.y, d0.z + .02 * k); cap(lab, 'tr', it.detInk); }
+      else if (k < a + b) cover(S(it, k), d1.x, d1.y, d1.z * 1.4);
+      else cover(S(it, k), .5, .45, 1.15); };
+  },
+  sign(it, len, r, lab) {           // inverted flash, the whole thing, then into its lettering
+    const d = it.det[0], a = Math.round(len * .5);
+    return k => { if (k < 2) { cover(S(it, k), .5, .4); xerox(0, 0, W, H, true); }
+      else if (k < a) { cover(S(it, k), .5, .42, 1 + .004 * k); cap(lab, 'bl', it.ink); }
+      else cover(S(it, k), d.x, d.y, d.z + .03 * (k - a)); };
+  },
+  contain(it, len) {                // artwork held whole on paper, then torn into details
+    const [d0, d1, d2] = it.det, a = Math.round(len * .57), b = Math.round(len * .1);
+    return k => { if (k < a) contain(S(it, k), CREAM, 1 + .002 * k);
+      else if (k < a + b) cover(S(it, k), d0.x, d0.y, d0.z);
+      else if (k < a + b + 2) { cover(S(it, k), d0.x, d0.y, d0.z); xerox(); }
+      else { cover(S(it, k), d1.x, d1.y, d1.z, 0, 0, W, H / 2); cover(S(it, k), d2.x, d2.y, d2.z, 0, H / 2, W, H / 2); } };
+  },
+  scroll(it, len) {                 // screenshots: hold, then push into the line that matters
+    const d = it.det[0];
+    return k => { const t = k / len, z = t < .2 ? 0 : ease(Math.min((t - .2) / .55, 1));
+      cover(S(it, k), .5 + (d.x - .5) * z, .5 + (d.y - .5) * z, 1 + 3.2 * z);
+      if (Math.abs(k - Math.round(len * .68)) < 1) xerox(); };
+  },
+  footage(it, len) {                // clips: stepped motion, a flash, then a split of itself
+    const d = it.det[0], a = Math.round(len * .55), b = Math.round(len * .7);
+    return k => { if (k < b) { cover(S(it, k), .5, .5, 1 + .05 * ease(k / len)); if (k === a || k === a + 1) xerox(); }
+      else { cover(S(it, k), d.x, d.y, 1.6, 0, 0, W, H / 2); cover(S(it, k + 4), .5, .5, 1, 0, H / 2, W, H / 2); xerox(0, H / 2, W, H / 2); } };
+  },
+  reveal(it, len, r, lab) {         // the hero: orange, black, then full-screen and settling
+    return k => { if (k < 2) return fill(ORANGE); if (k < 4) return fill('#000');
+      cover(S(it, k), .5, .45, 1.45 - .45 * ease((k - 4) / Math.max(1, len - 4)));
+      if (k > len * .45) cap(lab, 'bl', it.ink); };
+  },
+  cut(it, len) {                    // very short beats: one hard frame
+    const d = it.det[0]; return k => cover(S(it, k), d.x, d.y, d.z);
+  },
+};
+
+function title(len) {
+  const a = Math.round(len * .59);
+  return (k, issue) => { fill('#000');
+    if (k < a) { if (k >= 4) txt('NO PARTICULAR ORDER', 44, W / 2, H / 2 - 26, PAPER, .18, 'c');
+      if (k >= Math.min(14, a - 2)) txt('— ' + issue, 26, W / 2, H / 2 + 50, '#969696', .2, 'c'); return; }
+    txt('NO', 640, -40, 60, PAPER, -.06); txt('PARTICULAR', 250, 30, 760, PAPER, -.05);
+    txt('ORDER', 470, W + 60, 1100, PAPER, -.06, 'r'); txt(issue, 26, 64, H - 94, '#969696', .2);
+    if (k - a === 5 || k - a === 6) invert(); };
+}
+function cuts(pool, len, r, durs, splitStyle) {       // rapid repetition / montage
+  const list = []; let t = 0, i = Math.floor(r() * pool.length);
+  while (t < len) { const it = pool[i++ % pool.length], dur = Math.min(pick(r, durs), len - t), m = r();
+    list.push({ t, dur, it, d: r() < .2 ? { x: .5, y: .45, z: 1 } : pick(r, it.det), o: pool[(i + 2) % pool.length], od: null,
+      mode: m < .22 ? (m < .07 ? 'inv' : 'x') : m < .38 && pool.length > 1 ? 'split' : 'n' });
+    list[list.length - 1].od = pick(r, list[list.length - 1].o.det); t += dur; }
+  return k => { const c = list.findLast(c => c.t <= k), lk = k - c.t;
+    if (c.mode === 'split') {
+      if (splitStyle === 'v') { cover(S(c.it, lk), c.d.x, c.d.y, c.d.z * .7, 0, 0, W, H / 2); cover(S(c.o, lk), c.od.x, c.od.y, c.od.z * .7, 0, H / 2, W, H / 2); xerox(0, H / 2, W, H / 2); }
+      else { cover(S(c.it, lk), c.d.x, c.d.y, c.d.z, 0, 0, W / 2, H); cover(S(c.o, lk), c.od.x, c.od.y, c.od.z, W / 2, 0, W / 2, H); }
+      return; }
+    cover(S(c.it, lk), c.d.x, c.d.y, c.d.z);
+    if (c.mode !== 'n') xerox(0, 0, W, H, c.mode === 'inv'); };
+}
+function still(len) {
+  const u = Math.round(len * .58);
+  return k => { fill('#000'); if (k >= 4) txt('STILL PROCESSING', 44, W / 2, H / 2 - 26, PAPER, .18, 'c');
+    if (k >= u && Math.floor(k / 3) % 2 === 0) txt('_', 44, W / 2 + 300, H / 2 - 26, PAPER); };
+}
+
+/* lay the edit out across the chosen length */
+function plan(items, secs, seed, issue) {
+  const r = rng(seed), F = secs * FPS, n = items.length, P = x => Math.max(1, Math.round(F * x / 450));
+  const segs = [], hero = items[n - 1];
+  const L = { intro: P(44), burst: n >= 3 ? P(36) : 0, sil: Math.max(6, P(12)), mont: n > 1 ? P(42) : 0, still: P(24), fin: Math.max(12, P(12)) };
+  const beatsTotal = F - Object.values(L).reduce((a, b) => a + b, 0);
+  const w = items.map(it => it === hero ? 1.15 : .75 + r() * .5), ws = w.reduce((a, b) => a + b, 0);
+  const lens = w.map(x => Math.floor(beatsTotal * x / ws));
+  for (let j = 0, left = beatsTotal - lens.reduce((a, b) => a + b, 0); left > 0; j++, left--) lens[j % n]++;
+  const cycle = ['push', 'close', 'sign']; let ci = Math.floor(r() * 3);
+  const beatOf = (it, len) => {
+    if (len < 8) return 'cut';
+    if (it === hero && n > 1) return 'reveal';
+    if (it.frames) return 'footage';
+    if (it.src.height / it.src.width > 1.75) return 'scroll';
+    if (it.src.width / it.src.height > .85) return 'contain';
+    return cycle[ci++ % 3];
+  };
+  const bAt = Math.min(3, Math.max(1, Math.round(n / 3))), sAt = n > 2 ? Math.max(bAt + 1, Math.min(n - 1, Math.round(n * .6))) : n - 1;
+  segs.push({ len: L.intro, fn: title(L.intro), kind: 'title' });
+  items.forEach((it, i) => {
+    if (i === bAt && L.burst) segs.push({ len: L.burst, fn: cuts(items.slice(0, bAt), L.burst, r, [2, 2, 3, 3, 4], 'v') });
+    if (i === sAt) segs.push({ len: L.sil, fn: () => fill('#000') });
+    const lab = `${pad(i + 1)}  /  ${pad(n)}`, b = beatOf(it, lens[i]);
+    segs.push({ len: lens[i], fn: BEATS[b](it, lens[i], r, lab), beat: b });
+  });
+  if (n === 1) segs.push({ len: L.sil, fn: () => fill('#000') });
+  if (L.mont) segs.push({ len: L.mont, fn: cuts(items, L.mont, r, [1, 2, 2, 3, 3], 'h') });
+  segs.push({ len: L.still, fn: still(L.still) });
+  segs.push({ len: L.fin, fn: k => { cover(S(hero, k), .5, .45, 1); txt('NO PARTICULAR ORDER — ' + issue, 22, W / 2, H - 120, hero.ink, .2, 'c'); } });
+  let t = 0; segs.forEach(s => { s.start = t; t += s.len; });
+  return { F, segs, draw(i) { const s = segs.findLast(s => s.start <= i); s.fn(i - s.start, issue); grain(i); } };
+}
+
+/* ============================== reading selects ============================== */
+const scaled = (el, w, h, max) => { const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; };
+function analyse(src) {        // where the type and texture live: gradient energy on a coarse grid
+  const sw = 48, sh = Math.max(8, Math.round(48 * src.height / src.width)), c = document.createElement('canvas');
+  c.width = sw; c.height = sh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, sw, sh);
+  const p = g.getImageData(0, 0, sw, sh).data, L = (x, y) => { const i = (y * sw + x) * 4; return p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; };
+  const cell = 8, gx = Math.floor(sw / cell), gy = Math.max(1, Math.floor(sh / cell)), sc = [];
+  let tot = 0, bot = 0, bn = 0;
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const l = L(x, y); tot += l; if (y > sh * .86) { bot += l; bn++; } }
+  for (let cy = 0; cy < gy; cy++) for (let cx = 0; cx < gx; cx++) {
+    let e = 0; for (let y = cy * cell; y < cy * cell + cell && y < sh - 1; y++) for (let x = cx * cell; x < cx * cell + cell && x < sw - 1; x++)
+      e += Math.abs(L(x + 1, y) - L(x, y)) + Math.abs(L(x, y + 1) - L(x, y));
+    sc.push({ cx, cy, e });
+  }
+  sc.sort((a, b) => b.e - a.e);
+  const det = [];
+  for (const s of sc) { if (det.length >= 6) break;
+    if (det.every(d => Math.hypot(d.cx - s.cx, d.cy - s.cy) >= 1.5)) det.push(s); }
+  const out = det.map((d, i) => ({ x: (d.cx + .5) / gx, y: (d.cy + .5) / gy, z: 2.2 + ((i * 7) % 5) * .35, cx: d.cx, cy: d.cy }));
+  while (out.length < 3) out.push({ x: .5, y: .45, z: 2.4 });
+  return { det: out, ink: bot / Math.max(1, bn) > 150 ? '#000' : PAPER, detInk: tot / (sw * sh) > 150 ? '#141414' : PAPER };
+}
+function readImage(file) {
+  return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const src = scaled(img, img.naturalWidth, img.naturalHeight, 2400); URL.revokeObjectURL(u); res({ src, thumb: scaled(src, src.width, src.height, 320).toDataURL('image/jpeg', .8) }); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error("This browser can't read this image.")); };
+    img.src = u; });
+}
+const seek = (v, t) => new Promise(res => { const done = () => { clearTimeout(to); res(); }, to = setTimeout(done, 4000); v.addEventListener('seeked', done, { once: true }); v.currentTime = t; });
+async function readVideo(file) {
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  const u = URL.createObjectURL(file); v.src = u;
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("This browser can't play this clip. Try an MP4.")); setTimeout(() => rej(new Error('Clip took too long to open.')), 15000); });
+  if (!v.videoWidth) throw new Error("This browser can't play this clip. Try an MP4.");
+  const dur = v.duration || 1, span = Math.min(1.5, dur), start = Math.max(0, Math.min(dur - span, dur * .3)), frames = [];
+  for (let j = 0; j < 18; j++) { await seek(v, start + span * j / 18); frames.push(scaled(v, v.videoWidth, v.videoHeight, 1280)); }
+  URL.revokeObjectURL(u);
+  return { src: frames[0], frames, thumb: scaled(frames[0], frames[0].width, frames[0].height, 320).toDataURL('image/jpeg', .8) };
+}
+
+/* ============================== encoding: canvas → H.264 → MP4, all in the browser ============================== */
+async function encode(p, onFrame) {
+  if (!('VideoEncoder' in window)) throw new Error('This browser has no video encoder. Use current Chrome, Safari or Edge.');
+  let cfg = null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42002a']) {
+    const c = { codec, width: W, height: H, bitrate: 12e6, framerate: FPS, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {}
+  }
+  if (!cfg) throw new Error("This browser can't encode H.264. Use current Chrome, Safari or Edge.");
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
+  let fail = null;
+  const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => fail = e });
+  enc.configure(cfg);
+  for (let i = 0; i < p.F; i++) {
+    if (fail) throw fail;
+    p.draw(i);
+    const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    enc.encode(f, { keyFrame: i % 60 === 0 }); f.close();
+    while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 2));
+    if (i % 3 === 0) { onFrame(i + 1, p.F); await new Promise(r => setTimeout(r, 0)); }
+  }
+  await enc.flush(); enc.close(); if (fail) throw fail;
+  muxer.finalize();
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+/* ============================== the studio ============================== */
+const $ = id => document.getElementById(id);
+const grid = $('grid'), sheet = $('sheet'), go = $('go'), vid = $('vid'), status = $('status'), prog = $('prog'), issueEl = $('issue');
+let items = [], uid = 0, rendering = false, last = null, dlns = null;
+try { const s = localStorage.getItem('npo-issue'); if (s) issueEl.value = s; } catch (e) {}
+issueEl.addEventListener('change', () => { issueEl.value = pad(Math.max(1, parseInt(issueEl.value, 10) || 1)).padStart(3, '0');
+  try { localStorage.setItem('npo-issue', issueEl.value); } catch (e) {} });
+if (window.claude && claude.use) claude.use('downloads').then(d => { dlns = d; }).catch(() => {});
+
+function render() {
+  $('empty').hidden = items.length > 0; $('hint').hidden = items.length < 2;
+  $('count').textContent = items.length ? String(items.length) : '';
+  grid.innerHTML = '';
+  items.forEach((it, i) => {
+    const li = document.createElement('li'); li.draggable = !rendering; li.dataset.id = it.id;
+    if (it.busy) li.className = 'busy'; if (it.err) { li.className = 'bad'; li.dataset.err = it.err; }
+    if (it.thumb) { const im = document.createElement('img'); im.src = it.thumb; im.alt = ''; li.append(im); }
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = pad(i + 1) + (i === items.length - 1 && items.length > 1 ? ' hero' : ''); li.append(n);
+    if (it.frames) { const k = document.createElement('span'); k.className = 'kind'; k.textContent = 'clip'; li.append(k); }
+    const btn = (cls, label, txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.setAttribute('aria-label', label); b.disabled = rendering; b.onclick = fn; li.append(b); };
+    btn('x', 'Remove select ' + (i + 1), '×', () => { items = items.filter(x => x !== it); render(); });
+    if (i > 0) btn('mv l', 'Move earlier', '‹', () => { move(i, i - 1); });
+    if (i < items.length - 1) btn('mv r', 'Move later', '›', () => { move(i, i + 1); });
+    grid.append(li);
+  });
+  const ready = items.filter(it => it.src);
+  go.disabled = rendering || !ready.length || items.some(it => it.busy);
+  if (!rendering) go.textContent = last ? 'Generate a new cut' : 'Generate edit';
+}
+function move(a, b) { const [x] = items.splice(a, 1); items.splice(b, 0, x); render(); }
+
+async function addFiles(files) {
+  const list = [...files].filter(f => /^(image|video)\//.test(f.type) || /\.(heic|mov|mp4|m4v|webp)$/i.test(f.name));
+  if (!list.length) { status.textContent = 'Those files are not images or clips.'; return; }
+  const fresh = list.map(f => ({ id: ++uid, file: f, busy: true }));
+  items.push(...fresh); render();
+  for (const it of fresh) {
+    try { const vidish = it.file.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(it.file.name);
+      const got = await (vidish ? readVideo(it.file) : readImage(it.file));
+      Object.assign(it, got, analyse(got.src));
+    } catch (e) { it.err = e.message || 'Could not read.'; }
+    it.busy = false; render();
+  }
+}
+$('add').onclick = () => $('file').click();
+$('empty').onclick = () => $('file').click();
+$('empty').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+let dragId = null;
+addEventListener('dragover', e => { e.preventDefault(); if (!dragId && e.dataTransfer.types.includes('Files')) sheet.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) sheet.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); sheet.classList.remove('over'); if (!dragId && e.dataTransfer.files.length && !rendering) addFiles(e.dataTransfer.files); });
+grid.addEventListener('dragstart', e => { const li = e.target.closest('li'); if (!li) return; dragId = +li.dataset.id; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', li.dataset.id); });
+grid.addEventListener('dragover', e => { const li = e.target.closest('li'); grid.querySelectorAll('.target').forEach(x => x.classList.remove('target')); if (li && dragId) li.classList.add('target'); });
+grid.addEventListener('drop', e => { const li = e.target.closest('li'); if (li && dragId) { const a = items.findIndex(x => x.id === dragId), b = items.findIndex(x => x.id === +li.dataset.id); if (a !== b) move(a, b); } });
+grid.addEventListener('dragend', () => { dragId = null; render(); });
+
+function idle() { fill('#000'); txt('NO PARTICULAR ORDER', 44, W / 2, H / 2 - 26, PAPER, .18, 'c'); txt('— ' + issueEl.value, 26, W / 2, H / 2 + 50, '#969696', .2, 'c'); }
+document.fonts.load(FONT(44)).then(idle, idle); idle();
+
+go.onclick = async () => {
+  const ready = items.filter(it => it.src); if (!ready.length || rendering) return;
+  const secs = +document.querySelector('input[name=len]:checked').value, seed = (Math.random() * 2 ** 32) >>> 0, issue = issueEl.value;
+  rendering = true; render(); go.textContent = 'Cutting…';
+  vid.pause(); vid.style.display = 'none'; cv.style.display = 'block'; $('dl').disabled = $('replay').disabled = true;
+  try {
+    await document.fonts.load(FONT(44));
+    const p = plan(ready, secs, seed, issue), t0 = performance.now();
+    const blob = await encode(p, (i, F) => { prog.style.width = (i / F * 100) + '%'; status.textContent = `Cutting frame ${i} of ${F}`; });
+    if (last) URL.revokeObjectURL(last.url);
+    const cut = seed.toString(16).slice(0, 4).toUpperCase();
+    last = { blob, url: URL.createObjectURL(blob), name: `no-particular-order-${issue}-${secs}s-${cut}.mp4` };
+    vid.src = last.url; cv.style.display = 'none'; vid.style.display = 'block'; vid.play().catch(() => {});
+    prog.style.width = '100%';
+    status.textContent = `Cut ${cut} · ${secs}s · ${ready.length} selects · ${(blob.size / 1048576).toFixed(1)} MB · ${((performance.now() - t0) / 1000).toFixed(0)}s to cut`;
+    $('dl').disabled = $('replay').disabled = false;
+  } catch (e) { status.textContent = e.message || String(e); prog.style.width = '0'; idle(); }
+  rendering = false; render();
+};
+$('replay').onclick = () => { vid.currentTime = 0; vid.play().catch(() => {}); };
+$('dl').onclick = async () => {
+  if (!last) return;
+  if (dlns) { try { await dlns.save({ filename: last.name, data: last.blob }); status.textContent = 'Saved ' + last.name; }
+    catch (e) { status.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Download unavailable here (' + (e && e.code || 'error') + ').'; }
+    return; }
+  const a = document.createElement('a'); a.href = last.url; a.download = last.name; document.body.append(a); a.click(); a.remove();
+  status.textContent = 'Downloading ' + last.name;
+};
+window.__npo = { plan, items: () => items };   // used by the automated check
+render();
+}
+</script>
+</body>
+</html>
